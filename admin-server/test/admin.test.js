@@ -120,7 +120,7 @@ test('세션은 7일 뒤와 비밀번호를 바꾼 뒤에 풀린다', () => {
 
 test('설정이 빠지면 무엇이 빠졌는지 알려 주고 잠가 둔다', async () => {
   for (const [env, keys] of [[{}, ['GITHUB_TOKEN', 'ADMIN_PASSWORD']], [{ GITHUB_TOKEN: 'x', ADMIN_PASSWORD: 'short' }, ['ADMIN_PASSWORD']], [{ ADMIN_PASSWORD: PASSWORD }, ['GITHUB_TOKEN']]]) {
-    const server = createAdmin(env);
+    const server = createAdmin({ GITHUB_REPO: 'me/hub', ...env });
     const url = await listen(server);
     const session = await (await fetch(`${url}/api/session`)).json();
     assert.deepEqual(session.setup.map((item) => item.key), keys);
@@ -128,6 +128,30 @@ test('설정이 빠지면 무엇이 빠졌는지 알려 주고 잠가 둔다', a
     assert.equal((await fetch(`${url}/api/state`)).status, 503);
     assert.equal((await fetch(`${url}/api/login`, { method: 'POST', body: '{}' })).status, 503);
     assert.equal((await fetch(`${url}/healthz`)).status, 200);
+    server.close();
+    server.closeAllConnections();
+  }
+});
+
+test('값을 잘못 넣은 경우를 알려 주되 값은 드러내지 않는다', async () => {
+  const pat = `github_pat_${'Ab1'.repeat(12)}`;
+  const cases = [
+    [{ GITHUB_TOKEN: ' ', ADMIN_PASSWORD: '' }, { GITHUB_TOKEN: /비어/, ADMIN_PASSWORD: /비어/ }],
+    [{ TOKEN: pat, ADMIN_PASSWORD: PASSWORD }, { GITHUB_TOKEN: /다른 이름/ }],
+    [{ [pat]: 'GITHUB_TOKEN', ADMIN_PASSWORD: PASSWORD }, { GITHUB_TOKEN: /Key 칸에 들어/ }],
+    [{ GITHUB_REPO: pat, ADMIN_PASSWORD: PASSWORD }, { GITHUB_TOKEN: /다른 이름/, GITHUB_REPO: /저장소 이름/ }],
+    [{ github_token: pat, 'Admin-Password': ` ${PASSWORD}\n` }, {}],
+    [{ GITHUB_TOKEN: '', Github_Token: pat, ADMIN_PASSWORD: PASSWORD }, {}],
+  ];
+  for (const [env, expected] of cases) {
+    const server = createAdmin({ GITHUB_REPO: 'me/hub', ...env });
+    const url = await listen(server);
+    const body = await (await fetch(`${url}/api/session`)).text();
+    assert.ok(!body.includes(pat) && !body.includes(PASSWORD));
+    const { setup } = JSON.parse(body);
+    assert.deepEqual(setup.map((item) => item.key), Object.keys(expected));
+    for (const { key, why } of setup) assert.match(why, expected[key]);
+    if (!setup.length) assert.equal((await fetch(`${url}/api/login`, { method: 'POST', headers: { 'X-Hub-Admin': '1' }, body: JSON.stringify({ password: PASSWORD }) })).status, 200);
     server.close();
     server.closeAllConnections();
   }

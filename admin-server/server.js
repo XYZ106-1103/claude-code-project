@@ -61,13 +61,39 @@ async function readJson(req) {
   }
 }
 
+// Render에 넣은 값을 읽고, 빠졌거나 잘못 들어간 것을 알려 줍니다.
+// 안내는 로그인 전에도 보이므로 넣은 이름이나 값은 절대 싣지 않습니다.
+function readSetup(env) {
+  const looksLikeToken = (text) => /^\s*(github_pat_|gh[pousr]_)\w{10,}/i.test(text ?? '');
+  const read = (name) => {
+    const same = Object.keys(env).filter((key) => key.trim().toUpperCase().replace(/[-.\s]+/g, '_') === name);
+    const key = [name, ...same].find((item) => env[item]?.trim());
+    return { value: env[key]?.trim(), empty: !key && same.length > 0 };
+  };
+  const EMPTY = '이름은 있는데 Value 칸이 비어 있습니다. 값을 넣고 다시 저장해 주세요';
+  const setup = [];
+
+  const token = read('GITHUB_TOKEN');
+  if (!token.value) {
+    let why = '저장소를 고칠 수 있는 GitHub 열쇠';
+    if (token.empty) why = EMPTY;
+    else if (Object.keys(env).some(looksLikeToken)) why = '토큰이 Key 칸에 들어 있습니다. Key 칸에는 GITHUB_TOKEN, Value 칸에는 토큰을 넣어 주세요';
+    else if (Object.values(env).some(looksLikeToken)) why = '토큰이 다른 이름의 칸에 들어 있습니다. Key 칸의 이름을 GITHUB_TOKEN으로 고쳐 주세요';
+    setup.push({ key: 'GITHUB_TOKEN', why });
+  }
+
+  const password = read('ADMIN_PASSWORD');
+  if (!password.value) setup.push({ key: 'ADMIN_PASSWORD', why: password.empty ? EMPTY : `관리자 비밀번호 (${MIN_PASSWORD}자 이상)` });
+  else if (password.value.length < MIN_PASSWORD) setup.push({ key: 'ADMIN_PASSWORD', why: `비밀번호가 짧습니다. ${MIN_PASSWORD}자 이상으로 바꿔 주세요` });
+
+  if (!/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO ?? '')) setup.push({ key: 'GITHUB_REPO', why: '저장소 이름이 아닙니다. 계정이름/저장소이름 모양으로 되돌려 주세요' });
+  return { setup, GITHUB_TOKEN: token.value, ADMIN_PASSWORD: password.value };
+}
+
 export function createAdmin(env) {
   const hub = (env.HUB_URL ?? '').replace(/\/+$/, '');
-  const setup = [];
-  env = { ...env, ADMIN_PASSWORD: env.ADMIN_PASSWORD?.trim(), GITHUB_TOKEN: env.GITHUB_TOKEN?.trim() };
-  if (!env.GITHUB_TOKEN) setup.push({ key: 'GITHUB_TOKEN', why: '저장소를 고칠 수 있는 GitHub 열쇠' });
-  if (!env.ADMIN_PASSWORD) setup.push({ key: 'ADMIN_PASSWORD', why: `관리자 비밀번호 (${MIN_PASSWORD}자 이상)` });
-  else if (env.ADMIN_PASSWORD.length < MIN_PASSWORD) setup.push({ key: 'ADMIN_PASSWORD', why: `비밀번호가 짧습니다. ${MIN_PASSWORD}자 이상으로 바꿔 주세요` });
+  const { setup, ...secrets } = readSetup(env);
+  env = { ...env, ...secrets };
 
   const secure = env.INSECURE_COOKIE !== '1';
   const auth = setup.length ? null : new Auth({ password: env.ADMIN_PASSWORD, secret: env.GITHUB_TOKEN, secure });
