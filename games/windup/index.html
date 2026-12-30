@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WINDUP — 메리윈드 장난감 공장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;800&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{--soot:#070605;--lacquer:#7a1418;--brass:#a98336;--porcelain:#d9cdb8;--dust:#8b806d;--org:#ff6a14;--grn:#3ce86a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:var(--porcelain);font-family:'Nanum Myeongjo','AppleMyungjo','Batang',serif;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(217,205,184,.8);transition:all .15s}
+#crosshair.on{width:24px;height:24px;margin:-12px 0 0 -12px;background:transparent;border:1.5px solid var(--porcelain)}
+#prompt{position:absolute;left:50%;top:calc(50% + 30px);transform:translateX(-50%);font-family:'Special Elite',monospace;font-size:15px;white-space:nowrap;text-shadow:0 0 6px #000,0 0 2px #000}
+#objective{position:absolute;left:26px;top:24px;max-width:430px;font-size:16px;line-height:1.55;padding-left:14px;border-left:3px solid var(--brass);text-shadow:0 0 5px #000}
+#objective em{display:block;font-style:normal;font-size:13px;color:var(--dust);margin-top:2px}
+#msg{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);font-size:19px;text-align:center;max-width:80vw;opacity:0;transition:opacity .45s;text-shadow:0 0 10px #000,0 0 3px #000}
+#stamina{position:absolute;left:50%;bottom:44px;width:240px;height:3px;margin-left:-120px;background:rgba(217,205,184,.12);opacity:0;transition:opacity .4s}
+#stamina i{display:block;height:100%;width:100%;background:var(--porcelain)}
+#stamina.low i{background:#c42222}
+#probes{position:absolute;right:28px;bottom:26px;display:flex;gap:18px;font-family:'Special Elite',monospace;font-size:12px;opacity:0;transition:opacity .4s}
+.pr{display:flex;align-items:center;gap:7px}
+.pr b{width:11px;height:11px;border-radius:50%}
+#prL b{background:var(--org);box-shadow:0 0 8px var(--org)}
+#prR b{background:var(--grn);box-shadow:0 0 8px var(--grn)}
+#vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(110,0,0,.9) 100%);opacity:0}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1.2deg);width:min(460px,86vw);padding:30px 34px;background:#cbbd98;color:#2a1c10;font-family:'Special Elite',monospace;font-size:14px;line-height:1.6;box-shadow:0 20px 60px #000;display:none}
+#note p{margin-bottom:10px}
+#note .sig{text-align:right;margin-top:14px}
+#overlay{position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;overflow-y:auto;padding:24px;background:radial-gradient(ellipse at 30% 20%,rgba(122,20,24,.35),transparent 60%),rgba(4,3,3,.9);z-index:10}
+#overlay.hidden{display:none}
+#panel{width:min(620px,100%)}
+#ovTitle{font-family:'Special Elite',monospace;font-size:clamp(56px,11vw,104px);line-height:.9;letter-spacing:.06em;color:var(--porcelain);text-shadow:4px 4px 0 var(--lacquer)}
+#ovSub{font-size:19px;margin:14px 0 26px;color:var(--brass)}
+#ovBody{font-size:15px;line-height:1.7;color:var(--porcelain)}
+#ovBody p{margin-bottom:12px;max-width:34em}
+table.keys{border-collapse:collapse;margin:4px 0 16px}
+table.keys td{padding:5px 18px 5px 0;vertical-align:top}
+table.keys td:first-child{font-family:'Special Elite',monospace;color:var(--brass);white-space:nowrap}
+.dotL{color:var(--org)}.dotR{color:var(--grn)}
+.fine{font-size:13px;color:var(--dust)}
+#ovBtn{margin-top:18px;font-family:'Special Elite',monospace;font-size:18px;padding:14px 30px;background:var(--lacquer);color:var(--porcelain);border:none;border-bottom:4px solid #3a0709;cursor:pointer}
+#ovBtn:hover{background:#921a1f}
+#ovBtn:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="hud">
+  <div id="objective"></div>
+  <div id="crosshair"></div>
+  <div id="prompt"></div>
+  <div id="msg"></div>
+  <div id="stamina"><i></i></div>
+  <div id="probes"><div class="pr" id="prL"><b></b><span>좌클릭</span></div><div class="pr" id="prR"><b></b><span>우클릭</span></div></div>
+  <div id="vignette"></div>
+  <div id="flash"></div>
+  <div id="note">
+    <p>교대 근무자에게.</p>
+    <p>3번 퍼레이드 홀의 윈더가 또 혼자 태엽을 감았다. 아무도 손대지 않았는데.</p>
+    <p>클램프 런처는 입구 오른편 작업대에 두었다. 주황은 왼손, 초록은 오른손. 손이 닿지 않는 손잡이는 클램프로 물고 뒤로 물러나면 당겨진다.</p>
+    <p>발전기는 기동 단자에 전하를 먹여야 돈다. 철망 너머 비상 축전지를 클램프로 건드리면 잠깐 전기를 머금는다. 식기 전에 단자에 쏴라.</p>
+    <p>태엽 소리가 들리면 서쪽 직원 통로 끝 환기 덕트로 뛰어라. 지하 대피소로 이어진다. 그것은 몸을 구겨서라도 따라 들어온다. 초록 화살표만 믿고, 번들거리는 오르막엔 발도 들이지 마라.</p>
+    <p class="sig">정비반 M.</p>
+  </div>
+</div>
+<div id="overlay">
+  <div id="panel">
+    <div id="ovTitle">WINDUP</div>
+    <div id="ovSub">메리윈드 장난감 공장, 챕터 1: 태엽이 다시 감길 때</div>
+    <div id="ovBody"></div>
+    <button id="ovBtn">공장에 들어가기</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+
+const V3 = THREE.Vector3;
+const $ = (id) => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+
+/* =============== 렌더러 / 씬 =============== */
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+renderer.autoClear = false;
+document.body.prepend(renderer.domElement);
+
+const FOG = 0x050406;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(FOG);
+scene.fog = new THREE.FogExp2(FOG, 0.062);
+
+const camera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.05, 140);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+const controls = new PointerLockControls(camera, document.body);
+
+// 1인칭 손 장비 전용 씬 (벽에 파묻히지 않도록 따로 렌더)
+const vmScene = new THREE.Scene();
+const vmCamera = new THREE.PerspectiveCamera(74, innerWidth / innerHeight, 0.01, 10);
+vmScene.add(new THREE.HemisphereLight(0xd8c8b0, 0x201818, 1.3));
+const vmKey = new THREE.DirectionalLight(0xfff0d8, 1.5); vmKey.position.set(-1, 2, 1.5); vmScene.add(vmKey);
+
+scene.add(new THREE.HemisphereLight(0x7a8090, 0x1a120c, 0.3));
+const FLASH_BASE = 26;
+const flashlight = new THREE.SpotLight(0xffe6c0, FLASH_BASE, 24, 0.52, 0.6, 1.35);
+flashlight.position.set(0.15, -0.08, 0.1);
+camera.add(flashlight);
+flashlight.target.position.set(0, 0, -5);
+camera.add(flashlight.target);
+
+/* =============== 절차적 텍스처 =============== */
+function makeCanvas(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; }
+function toTex(c, rx = 1, ry = 1) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; return t; }
+function stains(g, w, h, n, a, rgb = '28,16,6') {
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * w * 0.12;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(${rgb},${a * Math.random()})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+}
+function grain(g, w, h, n, a) { for (let i = 0; i < n; i++) { const v = Math.random() < .5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${Math.random() * a})`; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 2, 2); } }
+
+const floorTex = toTex(makeCanvas(256, 256, (g, w, h) => {
+  const n = 4, s = w / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#2b2a2d' : '#4a4238'; g.fillRect(i * s, j * s, s, s); }
+  g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2;
+  for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
+  grain(g, w, h, 3000, .08); stains(g, w, h, 14, .5);
+}), 17.15, 25.2);
+
+const WH = 4.5, WT = 0.3;
+const wallBase = toTex(makeCanvas(512, 512, (g, w, h) => {
+  g.fillStyle = '#6d5a3a'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 32) { g.fillStyle = 'rgba(255,240,200,.06)'; g.fillRect(x, 0, 14, h); }
+  g.fillStyle = 'rgba(120,30,30,.2)';
+  for (let x = 16; x < w; x += 64) for (let y = 16; y < h * .66; y += 64) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-5, -5, 10, 10); g.restore(); }
+  const wy = h * .68; g.fillStyle = '#3a1a18'; g.fillRect(0, wy, w, h - wy);
+  g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3;
+  for (let x = 0; x < w; x += 128) g.strokeRect(x + 10, wy + 18, 108, h - wy - 30);
+  g.fillStyle = '#241110'; g.fillRect(0, wy - 8, w, 12);
+  for (let i = 0; i < 40; i++) { const x = Math.random() * w, l = 20 + Math.random() * 180; const gr = g.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, 'rgba(20,12,4,.55)'); gr.addColorStop(1, 'rgba(20,12,4,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + Math.random() * 4, l); }
+  stains(g, w, h, 30, .45); grain(g, w, h, 6000, .07);
+}));
+const metalTex = toTex(makeCanvas(256, 256, (g, w, h) => {
+  g.fillStyle = '#34363a'; g.fillRect(0, 0, w, h); grain(g, w, h, 5000, .1);
+  g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, h - 4);
+  g.fillStyle = 'rgba(0,0,0,.5)';
+  for (const [x, y] of [[10, 10], [w - 10, 10], [10, h - 10], [w - 10, h - 10], [w / 2, 10], [w / 2, h - 10]]) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+  stains(g, w, h, 10, .5, '70,34,10');
+}));
+const ventTex = toTex(makeCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#2c2e30'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, y, w, 5); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y + 6, w, 3); }
+  stains(g, w, h, 6, .5, '60,30,10');
+}));
+const crateTex = toTex(makeCanvas(256, 256, (g, w, h) => {
+  g.fillStyle = '#5a4128'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 42) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y, w, 3); }
+  for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(30,18,8,${Math.random() * .3})`; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + rand(-6, 6), w * .6, y + rand(-6, 6), w, y + rand(-4, 4)); g.stroke(); }
+  g.strokeStyle = '#2e1f10'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12);
+  g.fillStyle = 'rgba(20,10,4,.6)'; g.textAlign = 'center';
+  g.font = 'bold 30px "Special Elite", monospace'; g.fillText('MERRYWIND', w / 2, h / 2 + 8);
+  g.font = '17px "Nanum Myeongjo", serif'; g.fillText('취급주의', w / 2, h / 2 + 36);
+  stains(g, w, h, 8, .5);
+}));
+const woodTex = toTex(makeCanvas(256, 384, (g, w, h) => {
+  g.fillStyle = '#4a1c16'; g.fillRect(0, 0, w, h);
+  for (let x = 0; x < w; x += 4) { g.fillStyle = `rgba(0,0,0,${Math.random() * .12})`; g.fillRect(x, 0, 2, h); }
+  g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 6; g.strokeRect(20, 20, w - 40, h * .42); g.strokeRect(20, h * .5, w - 40, h * .45);
+  for (let i = 0; i < 25; i++) { g.fillStyle = `rgba(160,130,90,${Math.random() * .25})`; g.fillRect(Math.random() * w, Math.random() * h, rand(4, 24), rand(2, 10)); }
+  stains(g, w, h, 12, .5);
+}));
+const doorTex = toTex(makeCanvas(256, 384, (g, w, h) => {
+  g.fillStyle = '#3a3c40'; g.fillRect(0, 0, w, h); grain(g, w, h, 5000, .1);
+  const sy = h * .8;
+  for (let i = -10; i < 20; i++) { g.fillStyle = i % 2 ? '#1a1a1a' : '#b8912a'; g.beginPath(); g.moveTo(i * 24, sy); g.lineTo(i * 24 + 24, sy); g.lineTo(i * 24 + 24 + (h - sy), h); g.lineTo(i * 24 + (h - sy), h); g.fill(); }
+  g.fillStyle = '#b8912a'; g.fillRect(0, 60, w, 60);
+  g.fillStyle = '#1a1a1a'; g.textAlign = 'center';
+  g.font = 'bold 34px "Special Elite", monospace'; g.fillText('SECURITY 03', w / 2, 102);
+  g.fillStyle = 'rgba(217,205,184,.7)'; g.font = '22px "Nanum Myeongjo", serif'; g.fillText('보안구역', w / 2, 170);
+  for (let y = 210; y < sy - 10; y += 40) { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(12, y, w - 24, 4); }
+  stains(g, w, h, 18, .6, '80,36,10');
+}));
+const shutterTex = toTex(makeCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#44464a'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 12) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, y, w, 3); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(0, y + 3, w, 3); }
+  stains(g, w, h, 8, .6, '90,40,10');
+}));
+const ceilTex = toTex(makeCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#1b1a1a'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,.7)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); stains(g, w, h, 6, .6); grain(g, w, h, 1500, .08);
+}), 15.2, 22.4);
+
+/* =============== 재질 =============== */
+const matCache = {};
+function wallMat(len, y1 = 0, y2 = WH) {
+  const key = `${len.toFixed(2)}|${y1}|${y2}`; if (matCache[key]) return matCache[key];
+  const t = wallBase.clone(); t.needsUpdate = true; t.repeat.set(Math.max(len, .3) / 4, (y2 - y1) / WH); t.offset.set(0, y1 / WH);
+  return (matCache[key] = new THREE.MeshStandardMaterial({ map: t, roughness: .95 }));
+}
+function texMat(tex, rx, ry, opts = {}) { const t = tex.clone(); t.needsUpdate = true; t.repeat.set(rx, ry); return new THREE.MeshStandardMaterial({ map: t, roughness: .8, ...opts }); }
+const metalMat = texMat(metalTex, 1, 1, { roughness: .6, metalness: .35 });
+const ventMat = texMat(ventTex, 4, 1, { roughness: .5, metalness: .4 });
+const crateMat = texMat(crateTex, 1, 1, { roughness: .9 });
+const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1e1f22, roughness: .5, metalness: .5 });
+const pipeMat = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: .45, metalness: .6 });
+const brassMat = new THREE.MeshStandardMaterial({ color: 0xa98336, roughness: .3, metalness: .8 });
+const shadeMat = new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: .6, metalness: .4, side: THREE.DoubleSide });
+
+/* =============== 레벨 빌더 =============== */
+const colliders = [], rayTargets = [];
+function addBox(x1, x2, y1, y2, z1, z2, mat, opt = {}) {
+  const { collide = true, ray = true } = opt;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, y2 - y1, z2 - z1), mat);
+  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+  scene.add(m);
+  if (ray) rayTargets.push(m);
+  if (collide) { const c = { min: new V3(x1, y1, z1), max: new V3(x2, y2, z2), active: true }; colliders.push(c); m.userData.collider = c; }
+  return m;
+}
+const wallX = (z, x1, x2, y1 = 0, y2 = WH, m) => addBox(x1, x2, y1, y2, z - WT / 2, z + WT / 2, m || wallMat(x2 - x1, y1, y2));
+const wallZ = (x, z1, z2, y1 = 0, y2 = WH, m) => addBox(x - WT / 2, x + WT / 2, y1, y2, z1, z2, m || wallMat(z2 - z1, y1, y2));
+const crate = (cx, cz, s, y0 = 0) => addBox(cx - s / 2, cx + s / 2, y0, y0 + s, cz - s / 2, cz + s / 2, crateMat);
+function pipe(ax, az, bx, bz, y, r = .08, m = pipeMat) {
+  const len = Math.hypot(bx - ax, bz - az);
+  const p = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 10), m);
+  p.position.set((ax + bx) / 2, y, (az + bz) / 2);
+  p.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(bx - ax, 0, bz - az).normalize());
+  scene.add(p); return p;
+}
+const toyColors = [0x8a2a2a, 0x2a5a7a, 0xb08a2a, 0x3a6a3a, 0x6a3a6a];
+function toyBlock(x, z) {
+  const s = rand(.18, .3);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ color: toyColors[Math.random() * 5 | 0], roughness: .7 }));
+  b.position.set(x, s / 2, z); b.rotation.y = rand(0, 3); scene.add(b); rayTargets.push(b);
+}
+
+const lamps = [];
+function addLamp(x, y, z, color, base, dist, mode = 'steady') {
+  const light = new THREE.PointLight(color, base, dist, 1.6); light.position.set(x, y - .45, z); scene.add(light);
+  const bulbMat = new THREE.MeshBasicMaterial({ color });
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), bulbMat); bulb.position.set(x, y - .42, z); scene.add(bulb);
+  const sh = new THREE.Mesh(new THREE.ConeGeometry(.36, .26, 14, 1, true), shadeMat); sh.position.set(x, y - .3, z); scene.add(sh);
+  const cord = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .2, 4), darkMetal); cord.position.set(x, y - .1, z); scene.add(cord);
+  const L = { light, bulbMat, base, color: new THREE.Color(color), mode, fl: 1, def: { color, mode, base } };
+  lamps.push(L); return L;
+}
+function setLamp(L, color, mode, base) { L.color.set(color); L.light.color.set(color); L.mode = mode; L.base = base; }
+function resetLamp(L) { setLamp(L, L.def.color, L.def.mode, L.def.base); }
+function updateLamps(dt, t) {
+  for (const L of lamps) {
+    let k = 1;
+    if (L.mode === 'off') k = 0;
+    else if (L.mode === 'flicker') { if (Math.random() < dt * 7) L.fl = Math.random() < .3 ? .04 : rand(.6, 1.1); k = L.fl; }
+    else if (L.mode === 'pulse') k = .3 + .7 * (.5 + .5 * Math.sin(t * 6.5));
+    L.light.intensity = L.base * k;
+    L.bulbMat.color.copy(L.color).multiplyScalar(.15 + .85 * k);
+  }
+}
+
+function poster(x, y, z, ry, w, h, draw, glow = 0) {
+  const c = makeCanvas(Math.round(w * 220), Math.round(h * 220), draw);
+  const t = toTex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: .9, transparent: true });
+  if (glow) { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = t; m.emissiveIntensity = glow; }
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); return p;
+}
+function drawAd(g, w, h) {
+  g.fillStyle = '#cdbd98'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#7a1418'; g.fillRect(0, 0, w, h * .15);
+  g.fillStyle = '#efe2c2'; g.textAlign = 'center'; g.font = `bold ${h * .085}px "Special Elite", monospace`; g.fillText('MERRYWIND', w / 2, h * .105);
+  const cx = w / 2, base = h * .8, s = h / 600;
+  g.fillStyle = '#1a1820'; g.fillRect(cx - 40 * s, base - 170 * s, 28 * s, 170 * s); g.fillRect(cx + 12 * s, base - 170 * s, 28 * s, 170 * s);
+  g.fillStyle = '#8a1a1e'; g.fillRect(cx - 62 * s, base - 335 * s, 124 * s, 175 * s);
+  g.fillRect(cx - 88 * s, base - 330 * s, 26 * s, 150 * s); g.fillRect(cx + 62 * s, base - 330 * s, 26 * s, 150 * s);
+  g.fillStyle = '#b08a3a'; for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(cx - 16 * s, base - (310 - i * 34) * s, 5 * s, 0, 7); g.arc(cx + 16 * s, base - (310 - i * 34) * s, 5 * s, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(cx - 110 * s, base - 270 * s, 22 * s, 0, 7); g.arc(cx - 110 * s, base - 220 * s, 22 * s, 0, 7); g.fill();
+  g.fillStyle = '#efe4d0'; g.beginPath(); g.ellipse(cx, base - 385 * s, 44 * s, 52 * s, 0, 0, 7); g.fill();
+  g.fillStyle = '#111'; g.fillRect(cx - 36 * s, base - 520 * s, 72 * s, 96 * s); g.fillRect(cx - 46 * s, base - 430 * s, 92 * s, 10 * s);
+  g.beginPath(); g.arc(cx - 15 * s, base - 392 * s, 7 * s, 0, 7); g.arc(cx + 15 * s, base - 392 * s, 7 * s, 0, 7); g.fill();
+  g.fillRect(cx - 20 * s, base - 362 * s, 40 * s, 6 * s);
+  g.fillStyle = '#b04040'; g.beginPath(); g.arc(cx - 28 * s, base - 372 * s, 8 * s, 0, 7); g.arc(cx + 28 * s, base - 372 * s, 8 * s, 0, 7); g.fill();
+  g.fillStyle = '#3a1010'; g.font = `bold ${h * .052}px "Nanum Myeongjo", serif`; g.fillText('태엽병정 윈더', w / 2, h * .875);
+  g.font = `${h * .034}px "Nanum Myeongjo", serif`; g.fillText('감아주면 영원히 행진해요!', w / 2, h * .93);
+  g.strokeStyle = 'rgba(40,8,8,.85)'; g.lineWidth = 3;
+  for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(cx + rand(-60, 60) * s, base - rand(420, 350) * s); g.lineTo(cx + rand(-60, 60) * s, base - rand(420, 350) * s); g.stroke(); }
+  stains(g, w, h, 16, .55); grain(g, w, h, 3000, .1);
+  g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(w, h); g.lineTo(w - 50, h); g.lineTo(w, h - 70); g.fill(); g.globalCompositeOperation = 'source-over';
+}
+function drawSign(title, sub, bg, fg, stripe) {
+  return (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    if (stripe) { for (let i = -4; i < w / 20; i++) { g.fillStyle = i % 2 ? '#141414' : bg; g.beginPath(); g.moveTo(i * 20, 0); g.lineTo(i * 20 + 20, 0); g.lineTo(i * 20 + 40, h * .16); g.lineTo(i * 20 + 20, h * .16); g.fill(); } }
+    g.fillStyle = fg; g.textAlign = 'center';
+    g.font = `800 ${h * (sub ? .26 : .45)}px "Nanum Myeongjo", serif`; g.fillText(title, w / 2, h * (sub ? .5 : .66));
+    if (sub) { g.font = `${h * .13}px "Nanum Myeongjo", serif`; sub.split('\n').forEach((l, i) => g.fillText(l, w / 2, h * (.72 + i * .15))); }
+    stains(g, w, h, 10, .5); grain(g, w, h, 1500, .1);
+  };
+}
+function drawGraffiti(text, size = .5) {
+  return (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.translate(w / 2, h / 2); g.rotate(-.06);
+    g.fillStyle = 'rgba(120,10,10,.85)'; g.textAlign = 'center';
+    g.font = `800 ${h * size}px "Nanum Myeongjo", serif`; g.fillText(text, 0, h * .15);
+    for (let i = 0; i < 18; i++) g.fillRect(rand(-w / 2.2, w / 2.2), rand(h * .15, h * .35), 3, rand(8, 50));
+  };
+}
+
+/* ---- 바닥 / 천장 ---- */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(34.3, 50.4), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .85 }));
+floor.rotation.x = -Math.PI / 2; floor.position.set(-2.95, 0, -21); scene.add(floor); rayTargets.push(floor);
+const ceil = new THREE.Mesh(new THREE.PlaneGeometry(34.3, 50.4), new THREE.MeshStandardMaterial({ map: ceilTex, roughness: 1 }));
+ceil.rotation.x = Math.PI / 2; ceil.position.set(-2.95, WH, -21); scene.add(ceil); rayTargets.push(ceil);
+
+/* ---- 로비 ---- */
+wallX(4, -5, 5); wallZ(-5, -6, 4); wallZ(5, -6, 4);
+wallX(-6, -5, -1); wallX(-6, 1, 5); wallX(-6, -1, 1, 3, WH);
+addBox(-4.6, -2.6, 0, 1.05, -3, -.2, texMat(woodTex, 1, .5));
+addBox(-4.7, -2.5, 1.05, 1.12, -3.1, -.1, darkMetal);
+addBox(1.6, 3.6, 0, .9, -3.3, -2.2, metalMat);
+addBox(-4.85, -4.25, 0, .48, .6, 3.2, texMat(woodTex, .5, .5));
+crate(4.2, 2.8, 1.2); crate(4.2, 1.4, 1.0); crate(4.25, 2.8, .9, 1.2);
+for (let i = 0; i < 9; i++) toyBlock(rand(-3, 3.5), rand(-1, 3.4));
+poster(3.2, 2.2, -5.84, 0, 1.3, 1.9, drawAd);
+poster(0, 3.75, -5.84, 0, 4.2, .7, drawSign('메리윈드 장난감 공장', '', '#2a0c0c', '#b08a3a'));
+poster(-4.84, 2.3, -2, Math.PI / 2, 1.4, .9, drawSign('환영합니다', '모든 아이에게 영원한 놀이를', '#cdbd98', '#3a1010'));
+const lobbyLamp = addLamp(0, WH, -1, 0xffb070, 9, 12, 'flicker');
+
+const lobbyDoor = { pivot: new THREE.Group(), angle: 0, target: 0 };
+lobbyDoor.pivot.position.set(-1, 0, -6); scene.add(lobbyDoor.pivot);
+{
+  const d = new THREE.Mesh(new THREE.BoxGeometry(2, 3, .1), texMat(woodTex, 1, 1)); d.position.set(1, 1.5, 0); lobbyDoor.pivot.add(d);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x0a0c10, roughness: .1, metalness: .6 });
+  for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.CircleGeometry(.22, 20), glass); w.position.set(1.35, 2.15, .052 * s); w.rotation.y = s > 0 ? 0 : Math.PI; lobbyDoor.pivot.add(w); }
+  const hd = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .06), new THREE.MeshStandardMaterial({ color: 0xa98336, metalness: .8, roughness: .3 })); hd.position.set(1.75, 1.1, .08); lobbyDoor.pivot.add(hd);
+}
+lobbyDoor.col = { min: new V3(-1, 0, -6.06), max: new V3(1, 3, -5.94), active: true }; colliders.push(lobbyDoor.col);
+// 문 위 높은 걸쇠 (클램프로 당겨야 풀림)
+const latch = { grp: new THREE.Group(), pulled: false, drop: 0, baseY: 3.62 };
+latch.grp.position.set(.62, latch.baseY, -5.8); scene.add(latch.grp);
+{
+  const bolt = new THREE.Mesh(new THREE.BoxGeometry(.56, .14, .1), darkMetal); bolt.position.set(.62, 4.12, -5.8); scene.add(bolt);
+  const link = new THREE.Mesh(new THREE.CylinderGeometry(.015, .015, .36, 6), darkMetal); link.position.y = .3; latch.grp.add(link);
+  latch.grp.add(new THREE.Mesh(new THREE.TorusGeometry(.12, .025, 8, 20), brassMat));
+  latch.grp.add(new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false })));
+}
+
+/* ---- 복도 A ---- */
+wallZ(-1.5, -26, -6); wallZ(1.5, -26, -16.6); wallZ(1.5, -15.4, -6); wallZ(1.5, -16.6, -15.4, 1.1, WH);
+wallX(-16.6, 1.5, 6, 0, 1.35, ventMat); wallX(-15.4, 1.5, 6, 0, 1.35, ventMat); addBox(1.5, 6, 1.1, 1.35, -16.6, -15.4, ventMat);
+addBox(1.28, 1.36, 1.05, 1.2, -16.75, -15.25, darkMetal, { collide: false });
+addBox(.35, 1.25, 0, .04, -18.2, -17.2, ventMat, { collide: false });
+pipe(-1.1, -6, -1.1, -26, 4.1, .09); pipe(-.75, -6, -.75, -26, 4.28, .05);
+poster(-1.34, 2.1, -12, Math.PI / 2, 1.1, 1.1, drawSign('안전 제일', '정비 환풍구 출입 시\n반드시 몸을 낮출 것', '#b8912a', '#141414', true));
+poster(1.34, 1.55, -16, -Math.PI / 2, .7, .26, drawSign('정비 통로', '', '#26282a', '#cdbd98'));
+poster(-1.34, 2.2, -19.5, Math.PI / 2, 1.8, .7, drawGraffiti('그것이 깨어났다', .42));
+for (let i = 0; i < 4; i++) toyBlock(rand(-1, 1), rand(-22, -8));
+const corrLamp = addLamp(0, WH, -15, 0xffa860, 8, 12, 'flicker');
+const plug = { mesh: addBox(1.56, 2.5, 0, .98, -16.44, -15.56, crateMat), state: 'stuck', t: 0 };
+plug.col = plug.mesh.userData.collider; plug.from = plug.mesh.position.clone(); plug.to = new V3(.7, .49, -18.35);
+{ const hd = new THREE.Mesh(new THREE.TorusGeometry(.14, .03, 8, 16), brassMat); hd.position.set(-.5, .05, 0); hd.rotation.y = Math.PI / 2; plug.mesh.add(hd); }
+
+// 보안문 D1
+const d1 = { mesh: addBox(-1.5, 1.5, 0, WH, -26.15, -25.85, texMat(doorTex, 1, 1, { roughness: .6, metalness: .35 })), y: WH / 2, target: WH / 2, speed: 1.3 };
+d1.col = d1.mesh.userData.collider;
+const doorLampMats = [];
+for (const s of [-1, 1]) { const m = new THREE.MeshBasicMaterial({ color: 0x551010 }); doorLampMats.push(m); const b = new THREE.Mesh(new THREE.BoxGeometry(.08, .18, .18), m); b.position.set(1.33 * s, 3.5, -25.3); scene.add(b); }
+const setDoorLamps = (c) => doorLampMats.forEach(m => m.color.set(c));
+
+/* ---- 발전실 ---- */
+wallZ(6, -22, -16.6); wallZ(6, -15.4, -10); wallZ(6, -16.6, -15.4, 1.1, WH); wallZ(14, -22, -10); wallX(-22, 6, 14); wallX(-10, 6, 14);
+addBox(5.94, 6.02, 1.05, 1.2, -16.75, -15.25, darkMetal, { collide: false });
+const genMat = new THREE.MeshStandardMaterial({ color: 0x2c3a2c, roughness: .6, metalness: .4 });
+addBox(9, 12.6, 0, 2.1, -20.8, -18.2, genMat);
+for (const x of [9.7, 11.9]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.1, 16), metalMat); t.position.set(x, 2.65, -19.5); scene.add(t); rayTargets.push(t); }
+pipe(9.7, -19.5, 9.7, -21.9, 3.5, .12); pipe(11.9, -19.5, 11.9, -21.9, 3.9, .12);
+const genFan = new THREE.Mesh(new THREE.TorusGeometry(.5, .06, 8, 24), darkMetal); genFan.position.set(10.8, 1.05, -18.16); scene.add(genFan);
+const genBlade = new THREE.Mesh(new THREE.BoxGeometry(.9, .12, .04), darkMetal); genBlade.position.set(10.8, 1.05, -18.14); scene.add(genBlade);
+const genLightMat = new THREE.MeshBasicMaterial({ color: 0x331010 });
+for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.12, .12, .04), genLightMat); b.position.set(9.4 + i * .25, 1.8, -18.16); scene.add(b); }
+poster(10, 3.2, -21.84, 0, 2.2, .8, drawSign('발전실', '직원 외 출입금지', '#26282a', '#b8912a'));
+crate(7, -21, 1.0); crate(7, -11, .9);
+const genLamp = addLamp(10, WH, -15, 0xff3020, 3, 11, 'flicker');
+
+const lever = { pivot: new THREE.Group(), angle: .35, target: .35, pulling: false };
+addBox(12.4, 14, 0, 1.7, -15.4, -12.7, metalMat);
+addBox(13.7, 13.86, 2.55, 3.95, -14.65, -13.35, metalMat);
+lever.pivot.position.set(13.62, 3.2, -14.0); scene.add(lever.pivot);
+{
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .6, 8), darkMetal); arm.position.y = .3; lever.pivot.add(arm);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7a1418, roughness: .4 })); knob.position.y = .62; lever.pivot.add(knob);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .14, 12), metalMat); hub.rotation.x = Math.PI / 2; lever.pivot.add(hub);
+  const hs = new THREE.Mesh(new THREE.SphereGeometry(.3, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); hs.position.y = .5; lever.pivot.add(hs);
+}
+lever.pivot.rotation.z = lever.angle;
+const panelLampMat = new THREE.MeshBasicMaterial({ color: 0x881010 });
+{ const b = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), panelLampMat); b.position.set(13.68, 3.75, -13.5); scene.add(b); }
+poster(13.84, 2.25, -14.0, -Math.PI / 2, .9, .3, drawSign('주 전원', '', '#26282a', '#b8912a'));
+// 비상 축전지 (철망 너머)
+const fenceTex = toTex(makeCanvas(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(170,170,160,.95)'; g.lineWidth = 3; for (let x = -h; x < w + h; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + h, h); g.stroke(); g.beginPath(); g.moveTo(x, 0); g.lineTo(x - h, h); g.stroke(); } }));
+function fence(x, z, ry, w, hgt) {
+  const t = fenceTex.clone(); t.needsUpdate = true; t.repeat.set(w / .5, hgt / .5);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hgt), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .35, side: THREE.DoubleSide, roughness: .5, metalness: .6 }));
+  m.position.set(x, hgt / 2, z); m.rotation.y = ry; scene.add(m);
+}
+fence(12.6, -12.6, 0, 2.8, 3); fence(11.2, -11.3, Math.PI / 2, 2.6, 3);
+colliders.push({ min: new V3(11.15, 0, -12.65), max: new V3(14, 3, -12.55), active: true }, { min: new V3(11.15, 0, -12.65), max: new V3(11.25, 3, -10), active: true });
+for (const [px, pz] of [[11.2, -12.6], [14, -12.6], [11.2, -10]]) addBox(px - .05, px + .05, 0, 3.05, pz - .05, pz + .05, darkMetal, { ray: false });
+addBox(11.2, 14, 2.98, 3.06, -12.63, -12.57, darkMetal, { collide: false, ray: false });
+poster(12.6, 2.45, -12.66, Math.PI, 1.3, .55, drawSign('비상 축전지', '고압 위험', '#b8912a', '#141414', true));
+const sparkBox = new THREE.Group(); sparkBox.position.set(13.0, 1.5, -10.32); scene.add(sparkBox);
+const sparkArc = new THREE.Mesh(new THREE.BoxGeometry(.44, .025, .025), new THREE.MeshBasicMaterial({ color: 0xcff4ff }));
+{
+  sparkBox.add(new THREE.Mesh(new THREE.BoxGeometry(.9, 1.1, .3), new THREE.MeshStandardMaterial({ color: 0x3a4a3a, roughness: .6, metalness: .4 })));
+  const cm = new THREE.MeshStandardMaterial({ color: 0xb06a32, roughness: .35, metalness: .8 });
+  for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, .24, 10), cm); post.rotation.x = Math.PI / 2; post.position.set(.22 * s, .25, -.26); sparkBox.add(post); }
+  const coil = new THREE.Mesh(new THREE.TorusGeometry(.14, .04, 8, 20), cm); coil.position.set(0, -.18, -.17); sparkBox.add(coil);
+  sparkArc.position.set(0, .25, -.38); sparkBox.add(sparkArc);
+  sparkBox.add(new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), new THREE.MeshBasicMaterial({ visible: false })));
+}
+const sparkLight = new THREE.PointLight(0x9fd8ff, 0, 7, 1.6); sparkLight.position.set(13, 1.8, -10.9); scene.add(sparkLight);
+// 발전기 기동 단자
+const term = new THREE.Group(); term.position.set(12.1, 1.35, -18.14); scene.add(term);
+const termBulbMat = new THREE.MeshBasicMaterial({ color: 0x2a1a08 });
+{
+  term.add(new THREE.Mesh(new THREE.BoxGeometry(.5, .5, .06), metalMat));
+  const r = new THREE.Mesh(new THREE.TorusGeometry(.15, .035, 8, 20), brassMat); r.position.z = .05; term.add(r);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 10), termBulbMat); b.position.z = .06; term.add(b);
+  term.add(new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), new THREE.MeshBasicMaterial({ visible: false })));
+}
+poster(12.1, 1.82, -18.13, 0, .7, .2, drawSign('기동 단자', '', '#26282a', '#b8912a'));
+
+/* ---- 퍼레이드 홀 ---- */
+wallX(-26, -8, -1.5); wallX(-26, 1.5, 8); wallZ(8, -46, -26); wallX(-46, -8, 8); wallZ(-8, -46, -31.5); wallZ(-8, -28.5, -26);
+addBox(-3.2, 3.2, 0, .5, -46, -41.4, texMat(woodTex, 3, .3));
+addBox(-3.25, 3.25, .44, .52, -41.5, -41.35, new THREE.MeshStandardMaterial({ color: 0x7a1418, roughness: .6 }), { collide: false });
+addBox(3.8, 6.2, 0, .85, -42, -30, metalMat);
+addBox(3.9, 6.1, .85, .9, -42, -30, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: .9 }), { collide: false });
+{ const pm = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: .3 }); for (let i = 0; i < 7; i++) { const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), pm); h.position.set(rand(4.3, 5.7), 1.06, -41 + i * 1.6); scene.add(h); rayTargets.push(h); } }
+crate(7, -44, 1.3); crate(7, -42.6, 1.1); crate(-6.8, -44.5, 1.4); crate(-6.8, -43, 1.0); crate(-6.9, -44.5, 1.0, 1.4); crate(6.9, -28, 1.1);
+poster(0, 3.3, -45.84, 0, 5, 1.1, drawSign('퍼레이드 홀 3', '윈더와 함께 행진해요!', '#7a1418', '#e6d6b0'));
+poster(-7.84, 3.6, -30, Math.PI / 2, 2.4, .5, drawSign('직원 통로', '', '#1a2a1a', '#8fd69a'), .4);
+pipe(-7.6, -26, -7.6, -46, 4.1, .1); pipe(7.6, -26, 7.6, -46, 4.2, .07);
+const hallLamp = addLamp(0, WH, -33, 0xffa860, 8, 13, 'flicker');
+const stageSpot = new THREE.SpotLight(0xffe8c8, 0, 16, .42, .5, 1.2);
+stageSpot.position.set(0, 4.35, -39.5); stageSpot.target.position.set(0, 1.6, -43.6); scene.add(stageSpot, stageSpot.target);
+
+/* ---- 직원 통로 B ---- */
+wallX(-28.5, -20, -8); wallX(-31.5, -20, -8);
+wallZ(-20, -31.5, -31.2); wallZ(-20, -28.8, -28.5); wallZ(-20, -31.2, -28.8, 2.4, WH);
+crate(-14, -30.8, 1.0); crate(-10.5, -29.3, .8);
+addBox(-19.75, -18.7, 0, .05, -31, -29.6, ventMat, { collide: false }).rotation.y = .3;
+pipe(-8, -29, -20, -29, 4.15, .1);
+poster(-17, 2.3, -28.66, Math.PI, 2.2, .9, drawGraffiti('멈추지 마'));
+poster(-19.84, 3.35, -30, Math.PI / 2, 2.2, .55, drawSign('환기 덕트 7 · 지하 대피소', '', '#123a1e', '#bff5c9'), .6);
+const bLamp1 = addLamp(-15, WH, -30, 0xffa860, 7, 12, 'flicker');
+
+/* ---- 환기 덕트 미로 (추격) ---- */
+const VC = 2.4, VH = 2.4, VGX = -21.2, VGZ = -30;
+const vcells = new Map(), vopenE = new Set();
+const vk = (i, j) => i + ',' + j;
+const vcx = (i) => VGX + i * VC, vcz = (j) => VGZ + j * VC;
+const ekey = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+function vnode(i, j, h) { if (!vcells.has(vk(i, j))) vcells.set(vk(i, j), { i, j, flat: h }); }
+function vopen(i1, j1, i2, j2) { vopenE.add(ekey(vk(i1, j1), vk(i2, j2))); }
+function vrun(P, Q, trap = false) {
+  vnode(...P); vnode(...Q);
+  const ax = P[1] === Q[1] ? 'x' : 'z';
+  const n = ax === 'x' ? Q[0] - P[0] : Q[1] - P[1], s = Math.sign(n);
+  const run = { axis: ax, h0: P[2], h1: Q[2], trap, active: false, mat: null };
+  if (ax === 'x') { run.a0 = vcx(P[0]) + s * VC / 2; run.a1 = vcx(Q[0]) - s * VC / 2; }
+  else { run.a0 = vcz(P[1]) + s * VC / 2; run.a1 = vcz(Q[1]) - s * VC / 2; }
+  run.slope = (run.h1 - run.h0) / (run.a1 - run.a0);
+  let pi = P[0], pj = P[1];
+  for (let k = 1; k <= Math.abs(n); k++) {
+    const i = ax === 'x' ? P[0] + s * k : P[0], j = ax === 'z' ? P[1] + s * k : P[1];
+    if (k < Math.abs(n)) vcells.set(vk(i, j), { i, j, run });
+    vopen(pi, pj, i, j); pi = i; pj = j;
+  }
+  return run;
+}
+function vFloorCell(c, x, z) {
+  if (!c.run) return c.flat;
+  const r = c.run, a = r.axis === 'x' ? x : z;
+  return lerp(r.h0, r.h1, clamp((a - r.a0) / (r.a1 - r.a0), 0, 1));
+}
+function ventCellAt(x, z) { return vcells.get(vk(Math.round((x - VGX) / VC), Math.round((z - VGZ) / VC))); }
+
+const ductTex = toTex(makeCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#34373a'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 32) { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(0, y, w, 10); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, y + 11, w, 3); }
+  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, 0, 5, h); g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(5, 0, 2, h);
+  for (let y = 8; y < h; y += 16) { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.arc(11, y, 2.2, 0, 7); g.fill(); }
+  stains(g, w, h, 8, .55, '70,34,10'); grain(g, w, h, 2500, .08);
+}));
+const ductFloorTex = toTex(makeCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#2e3033'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 16) for (let x = (y / 16 % 2) * 8; x < w; x += 16) { g.save(); g.translate(x + 4, y + 8); g.rotate(.7); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(-5, -1.5, 10, 3); g.restore(); }
+  g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 4; g.strokeRect(0, 0, w, h);
+  stains(g, w, h, 10, .6, '60,30,8'); grain(g, w, h, 2500, .08);
+}));
+const ductWallMat = new THREE.MeshStandardMaterial({ map: ductTex, roughness: .5, metalness: .45, side: THREE.DoubleSide });
+const ductCeilMat = new THREE.MeshStandardMaterial({ map: ductTex, color: 0x8a8a8a, roughness: .6, metalness: .4, side: THREE.DoubleSide });
+const ductFloorMat = new THREE.MeshStandardMaterial({ map: ductFloorTex, roughness: .55, metalness: .5, side: THREE.DoubleSide });
+function quadGeo(list) {
+  const pos = [], uv = [], idx = [];
+  for (const q of list) { const b = pos.length / 3; for (let k = 0; k < 4; k++) { pos.push(...q.p[k]); uv.push(...q.uv[k]); } idx.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+function buildVent() {
+  const F = [], Wl = [], Ce = [], TR = new Map();
+  const up = (p) => [p[0], p[1] + VH, p[2]];
+  for (const c of vcells.values()) {
+    const x0 = vcx(c.i) - VC / 2, x1 = x0 + VC, z0 = vcz(c.j) - VC / 2, z1 = z0 + VC;
+    const H = (x, z) => vFloorCell(c, x, z);
+    const a = [x0, H(x0, z0), z0], b = [x1, H(x1, z0), z0], cc = [x1, H(x1, z1), z1], d = [x0, H(x0, z1), z1];
+    const fuv = [[x0 / VC, z0 / VC], [x1 / VC, z0 / VC], [x1 / VC, z1 / VC], [x0 / VC, z1 / VC]];
+    let fl = F;
+    if (c.run && c.run.trap) { if (!TR.has(c.run)) TR.set(c.run, []); fl = TR.get(c.run); }
+    fl.push({ p: [a, b, cc, d], uv: fuv });
+    Ce.push({ p: [up(a), up(b), up(cc), up(d)], uv: fuv });
+    const sides = [[-1, 0, a, d, 'x', x0, -1], [1, 0, b, cc, 'x', x1, 1], [0, -1, a, b, 'z', z0, -1], [0, 1, d, cc, 'z', z1, 1]];
+    for (const [di, dj, p1, p2, ax, coord, out] of sides) {
+      if (vopenE.has(ekey(vk(c.i, c.j), vk(c.i + di, c.j + dj)))) continue;
+      const l1 = ax === 'x' ? p1[2] : p1[0], l2 = ax === 'x' ? p2[2] : p2[0];
+      Wl.push({ p: [p1, p2, up(p2), up(p1)], uv: [[l1 / VC, p1[1] / VC], [l2 / VC, p2[1] / VC], [l2 / VC, (p2[1] + VH) / VC], [l1 / VC, (p1[1] + VH) / VC]] });
+      const lo = Math.min(p1[1], p2[1]) - .6, hi = Math.max(p1[1], p2[1]) + VH + .6, T = .3;
+      if (ax === 'x') colliders.push({ min: new V3(out < 0 ? coord - T : coord, lo, z0), max: new V3(out < 0 ? coord : coord + T, hi, z1), active: true });
+      else colliders.push({ min: new V3(x0, lo, out < 0 ? coord - T : coord), max: new V3(x1, hi, out < 0 ? coord : coord + T), active: true });
+    }
+  }
+  const add = (list, mat) => { const m = new THREE.Mesh(quadGeo(list), mat); scene.add(m); rayTargets.push(m); return m; };
+  add(F, ductFloorMat); add(Wl, ductWallMat); add(Ce, ductCeilMat);
+  // 함정 오르막: 처음부터 살짝 번들거린다 (기름)
+  for (const [run, list] of TR) { run.mat = new THREE.MeshStandardMaterial({ map: ductFloorTex, color: 0x77705a, roughness: .28, metalness: .75, side: THREE.DoubleSide }); add(list, run.mat); }
+}
+// 경로: [i, j, 바닥높이]
+vrun([0, 0, 0], [-4, 0, 0]);
+vrun([-4, 0, 0], [-4, -5, 2.4], true);            // 함정 오르막 A
+vrun([-4, 0, 0], [-4, 2, 0]);
+vrun([-4, 2, 0], [-11, 2, -5]);                    // 미끄럼틀 1
+vrun([-11, 2, -5], [-11, -3, -5]);
+vrun([-11, -3, -5], [-16, -3, -2.6], true);        // 함정 오르막 B
+vrun([-11, -3, -5], [-8, -3, -5]);                 // 막다른 길
+vrun([-11, -3, -5], [-11, -7, -3.8]);              // 진짜 오르막 (완만)
+vrun([-11, -7, -3.8], [-19, -7, -10]);             // 미끄럼틀 2
+vrun([-19, -7, -10], [-19, -1, -10]);
+vrun([-19, -1, -10], [-21, -1, -10]);
+vopen(0, 0, 1, 0); vopen(-21, -1, -22, -1);
+buildVent();
+
+const arrowTex = toTex(makeCanvas(128, 128, (g) => {
+  g.clearRect(0, 0, 128, 128); g.fillStyle = 'rgba(90,255,140,.95)'; g.shadowColor = '#3ce86a'; g.shadowBlur = 10;
+  g.beginPath(); g.moveTo(64, 10); g.lineTo(112, 62); g.lineTo(80, 62); g.lineTo(80, 118); g.lineTo(48, 118); g.lineTo(48, 62); g.lineTo(16, 62); g.closePath(); g.fill();
+}));
+arrowTex.wrapS = arrowTex.wrapT = THREE.ClampToEdgeWrapping;
+const arrowMat = new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, color: 0xbbbbbb });
+function arrow(i, j, dx, dz) {
+  const c = vcells.get(vk(i, j)), x = vcx(i), z = vcz(j);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), arrowMat);
+  m.rotation.set(-Math.PI / 2, 0, Math.atan2(-dx, -dz)); m.position.set(x, vFloorCell(c, x, z) + .02, z); scene.add(m);
+}
+for (const [i, j, dx, dz] of [[0, 0, -1, 0], [-2, 0, -1, 0], [-4, 0, 0, 1], [-4, 2, -1, 0], [-11, 2, 0, -1], [-11, 0, 0, -1], [-11, -3, 0, -1], [-11, -7, -1, 0], [-19, -7, 0, 1], [-19, -4, 0, 1], [-19, -1, -1, 0], [-21, -1, -1, 0]]) arrow(i, j, dx, dz);
+
+// 막다른 길의 장난감 더미
+for (let k = 0; k < 14; k++) {
+  const s = rand(.18, .34), b = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ color: toyColors[Math.random() * 5 | 0], roughness: .7 }));
+  b.position.set(vcx(-8) + rand(-.8, .8), -5 + s / 2 + (k > 9 ? .3 : 0), vcz(-3) + rand(-.8, .8)); b.rotation.set(rand(0, 3), rand(0, 3), 0); scene.add(b);
+}
+{ const pm = new THREE.MeshStandardMaterial({ color: 0xd9cdb8, roughness: .3 }); for (let k = 0; k < 4; k++) { const hd = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 10), pm); hd.position.set(vcx(-8) + rand(-.7, .7), -4.84, vcz(-3) + rand(-.7, .7)); scene.add(hd); } }
+function drawGrate(g, w, h) {
+  const gr = g.createRadialGradient(w / 2, h / 2, 5, w / 2, h / 2, w * .6); gr.addColorStop(0, '#fff0c0'); gr.addColorStop(1, '#6a4010');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a1a'; for (let x = 0; x < w; x += w / 9) g.fillRect(x, 0, w / 22, h);
+  g.lineWidth = 12; g.strokeStyle = '#1a1a1a'; g.strokeRect(0, 0, w, h);
+}
+poster(vcx(-4), 2.4 + 1.2, vcz(-5) - 1.18, 0, 1.4, 1.0, drawGrate, 1.3);
+poster(vcx(-4), 1.3, vcz(2) + 1.18, Math.PI, 1.3, .8, drawSign('급경사', '← 미끄럼 주의', '#b8912a', '#141414', true));
+poster(vcx(-19), -10 + 1.5, vcz(-1) + 1.18, Math.PI, 1.8, .7, drawGraffiti('거의 다 왔어', .4));
+const vLampA1 = addLamp(vcx(-4), VH, vcz(0), 0x60ff90, 3.5, 7, 'steady');
+const vLampA3 = addLamp(vcx(-11), -5 + VH, vcz(2), 0xffa860, 5, 9, 'flicker');
+const vLampA4 = addLamp(vcx(-11), -5 + VH, vcz(-3), 0x60ff90, 3.5, 7, 'steady');
+const vLampTA = addLamp(vcx(-4), 2.4 + VH, vcz(-5), 0xffd9a0, 5, 8, 'steady');
+const vLampA6 = addLamp(vcx(-19), -10 + VH, vcz(-7), 0xffa860, 5, 9, 'flicker');
+
+/* ---- 지하 비상 대피소 ---- */
+const ROOM = { x1: -80.8, x2: -72.8, z1: -36.4, z2: -28.4, y: -10, top: -5.5 };
+addBox(ROOM.x1, ROOM.x2, ROOM.y - .3, ROOM.y, ROOM.z1, ROOM.z2, texMat(floorTex, 4, 4, { roughness: .85 }));
+addBox(ROOM.x1, ROOM.x2, ROOM.top, ROOM.top + .2, ROOM.z1, ROOM.z2, texMat(ceilTex, 3, 3, { roughness: 1 }));
+wallX(ROOM.z1, ROOM.x1, ROOM.x2, ROOM.y, ROOM.top); wallX(ROOM.z2, ROOM.x1, ROOM.x2, ROOM.y, ROOM.top);
+wallZ(ROOM.x1, ROOM.z1, ROOM.z2, ROOM.y, ROOM.top);
+wallZ(ROOM.x2, ROOM.z1, -33.6, ROOM.y, ROOM.top); wallZ(ROOM.x2, -31.2, ROOM.z2, ROOM.y, ROOM.top); wallZ(ROOM.x2, -33.6, -31.2, ROOM.y + VH, ROOM.top);
+crate(-79.6, -35.3, 1.0, ROOM.y); crate(-79.6, -29.5, 1.1, ROOM.y); crate(-78.4, -35.4, .8, ROOM.y);
+poster(-76.8, ROOM.y + 3.4, ROOM.z2 - .16, Math.PI, 3, .7, drawSign('지하 비상 대피소', '', '#123a1e', '#bff5c9'), .5);
+const exitGate = { mesh: addBox(-73.1, -72.92, ROOM.y + VH + .1, ROOM.y + VH + 2.6, -33.7, -31.1, texMat(shutterTex, 2, 2, { roughness: .5, metalness: .4 })), closed: false, closing: false };
+exitGate.col = exitGate.mesh.userData.collider; exitGate.col.active = false;
+exitGate.col.min.set(-73.1, ROOM.y, -33.7); exitGate.col.max.set(-72.92, ROOM.y + VH + .1, -31.1);
+exitGate.baseY = exitGate.mesh.position.y; exitGate.downY = ROOM.y + 1.25;
+const exitBtn = new THREE.Group(); exitBtn.position.set(ROOM.x1 + .17, ROOM.y + 1.35, -32.4); exitBtn.rotation.y = Math.PI / 2; scene.add(exitBtn);
+{
+  exitBtn.add(new THREE.Mesh(new THREE.BoxGeometry(.7, .8, .06), new THREE.MeshStandardMaterial({ color: 0xb8912a, roughness: .6 })));
+  exitGate.btnMat = new THREE.MeshStandardMaterial({ color: 0xc01818, emissive: 0xff1010, emissiveIntensity: .6, roughness: .4 });
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.16, .18, .12, 20), exitGate.btnMat); b.rotation.x = Math.PI / 2; b.position.z = .08; exitBtn.add(b);
+  exitBtn.add(new THREE.Mesh(new THREE.SphereGeometry(.45, 8, 6), new THREE.MeshBasicMaterial({ visible: false })));
+}
+poster(ROOM.x1 + .16, ROOM.y + 2.2, -32.4, Math.PI / 2, 1.3, .45, drawSign('비상 차단벽', '', '#7a1418', '#f0e0c0'), .4);
+const roomLamp = addLamp(-76.8, ROOM.top, -32.4, 0x60ff90, 6, 11, 'steady');
+const chaseLamps = [bLamp1, vLampA3, vLampA6];
+
+const inRoom = (x, z) => x > ROOM.x1 && x < ROOM.x2 && z > ROOM.z1 && z < ROOM.z2;
+function zoneFloor(x, z) { const c = ventCellAt(x, z); if (c) return vFloorCell(c, x, z); return inRoom(x, z) ? ROOM.y : 0; }
+function zoneCeil(x, z) { const c = ventCellAt(x, z); if (c) return vFloorCell(c, x, z) + VH; return inRoom(x, z) ? ROOM.top : 99; }
+
+/* =============== 상호작용 =============== */
+function makeInteract(obj, data) { obj.userData.interact = { range: 2.7, ...data }; obj.traverse(o => { if (o.isMesh && !rayTargets.includes(o)) rayTargets.push(o); }); }
+function findUp(o, key) { while (o) { if (o.userData && o.userData[key]) return o.userData[key]; o = o.parent; } return null; }
+
+/* =============== 클램프 런처 / 클램프 =============== */
+const PROBE_COLORS = { L: 0xff6a14, R: 0x3ce86a };
+function buildLauncher() {
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: 0x46412f, roughness: .55, metalness: .45 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: .6, metalness: .5 });
+  const copper = new THREE.MeshStandardMaterial({ color: 0xb06a32, roughness: .35, metalness: .8 });
+  const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m; };
+  add(new THREE.BoxGeometry(.17, .13, .42), body, 0, 0, 0);
+  add(new THREE.CylinderGeometry(.095, .095, .2, 16), copper, 0, .01, .02, Math.PI / 2);
+  for (const z of [-.07, .02, .11]) add(new THREE.TorusGeometry(.1, .012, 6, 20), dark, 0, .01, z);
+  add(new THREE.BoxGeometry(.06, .17, .08), dark, 0, -.13, .12, -.25);
+  add(new THREE.CylinderGeometry(.03, .03, .05, 12), dark, .06, .085, .1);
+  add(new THREE.CircleGeometry(.024, 12), new THREE.MeshBasicMaterial({ color: 0xe9d9a0 }), .06, .111, .1, -Math.PI / 2);
+  const anchors = {}, rings = {};
+  for (const [side, x] of [['L', -.052], ['R', .052]]) {
+    const col = PROBE_COLORS[side];
+    add(new THREE.CylinderGeometry(.034, .038, .2, 12), dark, x, .025, -.27, Math.PI / 2);
+    const rm = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.2 }); rings[side] = rm;
+    add(new THREE.TorusGeometry(.036, .01, 8, 18), rm, x, .025, -.37);
+    const a = new THREE.Object3D(); a.position.set(x, .025, -.39); g.add(a); anchors[side] = a;
+  }
+  return { g, anchors, rings };
+}
+const vm = buildLauncher();
+const VM_BASE = new V3(.27, -.25, -.55);
+vm.g.position.copy(VM_BASE); vm.g.rotation.y = .04; vm.g.visible = false; vmScene.add(vm.g);
+const vmKick = { L: 0, R: 0 };
+
+const pickup = buildLauncher();
+pickup.g.scale.setScalar(1.4); pickup.g.position.set(2.6, 1.02, -2.75); pickup.g.rotation.y = .7; scene.add(pickup.g);
+
+const _tip = new V3(), _v = new V3(), _f = new V3(), _r = new V3(), _w = new V3(), UP = new V3(0, 1, 0);
+function tipWorld(p, out) { p.anchor.getWorldPosition(out); return camera.localToWorld(out); }
+function makeProbe(side) {
+  const col = PROBE_COLORS[side];
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .9, roughness: .4 });
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.036, 12, 10), m));
+  const jm = new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: .4, metalness: .6 });
+  for (const s of [-1, 1]) { const j = new THREE.Mesh(new THREE.BoxGeometry(.016, .02, .075), jm); j.position.set(s * .026, 0, .045); j.rotation.y = -s * .35; g.add(j); }
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, 1, 6), new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(.35), roughness: .7 }));
+  cable.visible = false; scene.add(cable);
+  const p = { side, color: col, mesh: g, mat: m, cable, state: 'ready', target: new V3(), hitObj: null, socket: null, pull: null, pullPos: new V3(), pullMin: 0, charge: 0, anchor: vm.anchors[side] };
+  probeHome(p); return p;
+}
+function probeHome(p) {
+  if (p.socket) { p.socket.probe = null; p.socket.setLit(G.power ? 1 : 0); p.socket = null; }
+  p.pull = null;
+  p.anchor.add(p.mesh); p.mesh.position.set(0, 0, 0); p.mesh.rotation.set(0, Math.PI, 0); p.mesh.scale.setScalar(1);
+  p.state = 'ready'; p.cable.visible = false;
+}
+function setCable(c, a, b) {
+  const len = a.distanceTo(b); if (len < .001) { c.visible = false; return; }
+  c.visible = true; c.position.copy(a).add(b).multiplyScalar(.5); c.scale.set(1, len, 1);
+  c.quaternion.setFromUnitVectors(UP, _v.subVectors(b, a).normalize());
+}
+
+/* ---- 소켓 ---- */
+const sockets = {};
+function makeSocket(x, y, z, ry, side) {
+  const col = PROBE_COLORS[side];
+  const grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; scene.add(grp);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(.6, .6, .08), metalMat); grp.add(plate);
+  const ringMat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: .04, roughness: .4 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.19, .04, 10, 24), ringMat); ring.position.z = .05; grp.add(ring);
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const core = new THREE.Mesh(new THREE.CircleGeometry(.12, 20), coreMat); core.position.z = .045; grp.add(core);
+  const hit = new THREE.Mesh(new THREE.SphereGeometry(.5, 8, 6), new THREE.MeshBasicMaterial({ visible: false })); grp.add(hit);
+  grp.updateMatrixWorld(true);
+  const S = { side, group: grp, probe: null, center: grp.localToWorld(new V3(0, 0, .09)),
+    setLit(l) { ringMat.emissiveIntensity = [.04, 1.1, 2.4][l]; coreMat.color.set(l ? new THREE.Color(col).multiplyScalar(l === 2 ? 1 : .4) : 0x111111); } };
+  grp.userData.socket = S;
+  makeInteract(grp, { range: 14, label: () => !G.power ? '소켓: 전력 없음' : G.doorOpen ? null : S.probe ? '연결됨' : (side === 'L' ? '주황 소켓: [좌클릭] 발사' : '초록 소켓: [우클릭] 발사') });
+  sockets[side] = S;
+}
+makeSocket(-1.33, 2.5, -24, Math.PI / 2, 'L');
+makeSocket(1.33, 2.5, -24, -Math.PI / 2, 'R');
+
+/* =============== 괴물: 태엽병정 윈더 =============== */
+function buildMonster() {
+  const root = new THREE.Group(), g = new THREE.Group(); root.add(g);
+  const M = (c, r = .7, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+  const coat = M(0x5c0e14, .75), trouser = M(0x16151b, .9), brass = M(0xa98336, .35, .75), porcelain = M(0xd9cdb8, .28), black = M(0x040404, 1), glove = M(0xb9b09c, .85), white = M(0x9d978a, .8);
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x1a1a10, fog: false });
+  const mesh = (geo, mat, parent, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); parent.add(m); return m; };
+  const surf = (x, y) => .38 * Math.sqrt(Math.max(0, 1 - (x / .38) ** 2 - (y / .448) ** 2));
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(.28 * s, 1.85, 0); g.add(hip);
+    mesh(new THREE.CylinderGeometry(.16, .12, 1.7, 10), trouser, hip, 0, -.85, 0);
+    mesh(new THREE.BoxGeometry(.035, 1.5, .035), brass, hip, .15 * s, -.8, 0);
+    mesh(new THREE.BoxGeometry(.27, .24, .5), black, hip, 0, -1.72, .08);
+    legs.push(hip);
+  }
+  mesh(new THREE.BoxGeometry(1.05, 1.35, .62), coat, g, 0, 2.5, 0);
+  mesh(new THREE.BoxGeometry(1.0, .7, .5), coat, g, 0, 1.72, -.06);
+  mesh(new THREE.BoxGeometry(1.09, .13, .66), white, g, 0, 1.93, 0);
+  mesh(new THREE.BoxGeometry(.16, .12, .06), brass, g, 0, 1.93, .34);
+  for (let i = 0; i < 4; i++) for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(.045, 8, 6), brass, g, .2 * s, 3.0 - i * .26, .32);
+  mesh(new THREE.BoxGeometry(.12, 1.5, .03), white, g, 0, 2.5, .315).rotation.z = .7;
+  const arms = [], elbows = [];
+  for (const s of [-1, 1]) {
+    mesh(new THREE.CylinderGeometry(.24, .24, .08, 16), brass, g, .6 * s, 3.18, 0);
+    const sh = new THREE.Group(); sh.position.set(.66 * s, 3.05, 0); g.add(sh);
+    mesh(new THREE.CylinderGeometry(.13, .11, .9, 10), coat, sh, 0, -.45, 0);
+    mesh(new THREE.CylinderGeometry(.13, .13, .1, 10), white, sh, 0, -.86, 0);
+    const el = new THREE.Group(); el.position.y = -.9; sh.add(el);
+    mesh(new THREE.CylinderGeometry(.1, .09, .8, 10), coat, el, 0, -.4, 0);
+    mesh(new THREE.BoxGeometry(.2, .3, .12), glove, el, 0, -.92, 0);
+    for (let k = 0; k < 4; k++) mesh(new THREE.BoxGeometry(.035, .16, .04), glove, el, -.075 + k * .05, -1.12, 0);
+    arms.push(sh); elbows.push(el);
+  }
+  mesh(new THREE.CylinderGeometry(.12, .15, .28, 10), porcelain, g, 0, 3.3, 0);
+  const head = new THREE.Group(); head.position.y = 3.62; g.add(head);
+  mesh(new THREE.SphereGeometry(.4, 22, 18), porcelain, head).scale.set(.95, 1.12, .95);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    mesh(new THREE.SphereGeometry(.1, 12, 10), black, head, .14 * s, .1, .33).scale.set(1.1, .8, .35);
+    eyes.push(mesh(new THREE.SphereGeometry(.026, 8, 6), eyeMat, head, .14 * s, .1, .352));
+    mesh(new THREE.SphereGeometry(.075, 10, 8), M(0x7a2424, .6), head, .23 * s, -.08, .29).scale.z = .3;
+  }
+  mesh(new THREE.BoxGeometry(.06, .1, .08), porcelain, head, 0, -.02, .39);
+  mesh(new THREE.BoxGeometry(.36, .1, .1), black, head, 0, -.2, .31);
+  for (let k = 0; k < 5; k++) mesh(new THREE.BoxGeometry(.05, .06, .03), white, head, -.12 + k * .06, -.17, .36);
+  mesh(new THREE.BoxGeometry(.3, .13, .14), black, head, 0, -.27, .3);
+  const jaw = new THREE.Group(); jaw.position.set(0, -.22, .02); head.add(jaw);
+  mesh(new THREE.BoxGeometry(.38, .15, .42), porcelain, jaw, 0, -.07, .17);
+  for (let k = 0; k < 5; k++) mesh(new THREE.BoxGeometry(.05, .05, .03), white, jaw, -.12 + k * .06, .02, .36);
+  for (const [x, y, rz, l] of [[.12, .22, .9, .22], [.05, .3, -.4, .16], [-.22, .05, 1.8, .18], [.25, -.02, .3, .12]]) mesh(new THREE.BoxGeometry(.012, l, .01), black, head, x, y, surf(x, y) + .004).rotation.z = rz;
+  mesh(new THREE.CylinderGeometry(.36, .36, .05, 20), black, head, 0, .4, 0);
+  mesh(new THREE.CylinderGeometry(.29, .33, .72, 20), black, head, 0, .76, 0);
+  mesh(new THREE.BoxGeometry(.2, .24, .03), brass, head, 0, .7, .32);
+  mesh(new THREE.SphereGeometry(.09, 10, 8), coat, head, 0, 1.17, .1);
+  const key = new THREE.Group(); key.position.set(0, 2.6, -.31); g.add(key);
+  mesh(new THREE.CylinderGeometry(.045, .045, .36, 10), brass, key, 0, 0, -.18).rotation.x = Math.PI / 2;
+  for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(.17, .045, 8, 18), brass, key, .19 * s, 0, -.38).rotation.x = Math.PI / 2;
+  mesh(new THREE.BoxGeometry(.12, .1, .08), brass, key, 0, 0, -.38);
+  return { g: root, body: g, legs, arms, elbows, head, jaw, key, eyes, eyeMat };
+}
+const MON_SCALE = 1.05, MON_HOME = new V3(0, .5, -43.6);
+const mon = buildMonster();
+mon.g.scale.setScalar(MON_SCALE); scene.add(mon.g);
+Object.assign(mon, { p: MON_HOME.clone(), trail: [], walkT: 0, stepSign: 1, twitchT: 0, headTgt: new V3(), reach: 0, jawOpen: 0, bob: 0, keySpin: false, twitching: false, atVent: false, bangT: 0, mode: 'walk', crawl: 0, crumpleT: 0, slopeS: 0, crackT: 0 });
+function monsterHomePose() {
+  mon.p.copy(MON_HOME); mon.g.position.copy(MON_HOME); mon.g.rotation.set(0, 0, 0);
+  mon.head.rotation.set(.55, 0, .15); mon.jaw.rotation.x = 0;
+  mon.arms.forEach(a => a.rotation.set(0, 0, 0)); mon.elbows.forEach(e => e.rotation.set(-.1, 0, 0)); mon.legs.forEach(l => l.rotation.set(0, 0, 0));
+  mon.arms.forEach(a => a.rotation.z = 0);
+  mon.body.rotation.set(0, 0, 0); mon.body.position.set(0, 0, 0); mon.body.scale.set(1, 1, 1);
+  mon.eyeMat.color.set(0x1a1a10);
+  Object.assign(mon, { trail: [], reach: 0, jawOpen: 0, bob: 0, keySpin: false, twitching: false, atVent: false, mode: 'walk', crawl: 0, crumpleT: 0, slopeS: 0 });
+}
+monsterHomePose();
+
+/* =============== 오디오 (WebAudio 합성) =============== */
+let AC = null, master = null, noiseBuf = null, genGain = null, chaseGain = null, slideGain = null;
+function initAudio() {
+  if (AC) { AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = .9;
+  const comp = AC.createDynamicsCompressor(); master.connect(comp).connect(AC.destination);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const dg = AC.createGain(); dg.gain.value = .05; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 140; lp.connect(dg).connect(master);
+  for (const f of [41.2, 41.9, 61.7]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(lp); o.start(); }
+  const wn = AC.createBufferSource(); wn.buffer = noiseBuf; wn.loop = true;
+  const wf = AC.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 380; wf.Q.value = .6;
+  const wg = AC.createGain(); wg.gain.value = .018; wn.connect(wf).connect(wg).connect(master); wn.start();
+  genGain = AC.createGain(); genGain.gain.value = 0;
+  const gf = AC.createBiquadFilter(); gf.type = 'lowpass'; gf.frequency.value = 260; gf.connect(genGain).connect(master);
+  for (const f of [58, 116.5]) { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(gf); o.start(); }
+  chaseGain = AC.createGain(); chaseGain.gain.value = 0;
+  const cf = AC.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 520; cf.Q.value = 1.4; cf.connect(chaseGain).connect(master);
+  for (const f of [110, 116.5, 164.8]) {
+    const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
+    const lfo = AC.createOscillator(); lfo.frequency.value = rand(5, 7); const lg = AC.createGain(); lg.gain.value = 3;
+    lfo.connect(lg).connect(o.frequency); lfo.start(); o.connect(cf); o.start();
+  }
+  slideGain = AC.createGain(); slideGain.gain.value = 0;
+  const sn = AC.createBufferSource(); sn.buffer = noiseBuf; sn.loop = true;
+  const sf = AC.createBiquadFilter(); sf.type = 'bandpass'; sf.frequency.value = 1100; sf.Q.value = .9;
+  sn.connect(sf).connect(slideGain).connect(master); sn.start();
+}
+function tone({ f = 440, f2 = null, dur = .2, gain = .2, type = 'sine', at = 0, attack = .005 } = {}) {
+  if (!AC) return;
+  const t = AC.currentTime + at, o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(gain, .0002), t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise({ dur = .2, gain = .2, f = 800, f2 = null, type = 'lowpass', q = .7, attack = .005, at = 0 } = {}) {
+  if (!AC) return;
+  const t = AC.currentTime + at, s = AC.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+  if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(gain, .0002), t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl).connect(g).connect(master); s.start(t, Math.random() * 1.5); s.stop(t + dur + .05);
+}
+const sfx = {
+  step(v, metal) { noise({ dur: .09, gain: v * .5, f: metal ? 2200 : 700, type: metal ? 'bandpass' : 'lowpass', q: metal ? 3 : .7 }); if (metal) tone({ f: rand(300, 420), dur: .08, gain: v * .1, type: 'square' }); },
+  fire(side) { tone({ f: side === 'L' ? 1300 : 1500, f2: 240, dur: .2, gain: .09, type: 'square' }); noise({ dur: .14, gain: .22, f: 2600, type: 'highpass' }); },
+  attach() { tone({ f: 180, dur: .12, gain: .2, type: 'square' }); tone({ f: 540, dur: .25, gain: .08, at: .03 }); noise({ dur: .08, gain: .25, f: 3000, type: 'highpass' }); },
+  tink() { tone({ f: 2200, dur: .08, gain: .06, type: 'triangle' }); noise({ dur: .05, gain: .15, f: 3500, type: 'highpass' }); },
+  click() { tone({ f: 900, dur: .05, gain: .06, type: 'square' }); },
+  retract() { tone({ f: 300, f2: 1100, dur: .16, gain: .06, type: 'sawtooth' }); },
+  pickup() { tone({ f: 520, dur: .12, gain: .1, type: 'triangle' }); tone({ f: 780, dur: .2, gain: .1, type: 'triangle', at: .1 }); },
+  lever() { noise({ dur: .35, gain: .4, f: 500 }); tone({ f: 95, f2: 60, dur: .3, gain: .3, type: 'square' }); },
+  power() { tone({ f: 40, f2: 120, dur: 1.6, gain: .22, type: 'sawtooth', attack: .3 }); noise({ dur: 1.2, gain: .12, f: 180, attack: .2 }); },
+  grind(d) { noise({ dur: d, gain: .28, f: 260, f2: 140, type: 'bandpass', q: 2, attack: .2 }); tone({ f: 70, f2: 50, dur: d, gain: .12, type: 'sawtooth', attack: .2 }); },
+  creak() { tone({ f: 170, f2: 260, dur: .9, gain: .06, type: 'sawtooth', attack: .1 }); },
+  bang(v = 1) { noise({ dur: .7, gain: .9 * v, f: 320 }); tone({ f: 60, f2: 32, dur: .6, gain: .5 * v }); },
+  clunk() { noise({ dur: .25, gain: .5, f: 900 }); tone({ f: 120, f2: 70, dur: .2, gain: .3, type: 'square' }); },
+  ratchet() { for (let i = 0; i < 16; i++) tone({ f: 1700 + (i % 2) * 200, dur: .025, gain: .12, type: 'square', at: i * .055 }); },
+  roar() { tone({ f: 120, f2: 42, dur: 2.2, gain: .35, type: 'sawtooth', attack: .08 }); tone({ f: 127, f2: 44, dur: 2.2, gain: .3, type: 'sawtooth', attack: .08 }); noise({ dur: 2, gain: .45, f: 600, f2: 200, type: 'bandpass', q: 1.2, attack: .1 }); },
+  thud(v) { tone({ f: 62, f2: 34, dur: .32, gain: .55 * v }); noise({ dur: .2, gain: .35 * v, f: 220 }); tone({ f: rand(1500, 2100), dur: .03, gain: .05 * v, type: 'square', at: .02 }); },
+  clack(v) { tone({ f: 620, dur: .04, gain: .12 * v, type: 'square' }); },
+  heart(v) { tone({ f: 58, f2: 40, dur: .16, gain: .5 * v }); tone({ f: 52, f2: 36, dur: .18, gain: .35 * v, at: .19 }); },
+  breath() { noise({ dur: .6, gain: .07, f: 900, type: 'bandpass', q: .8, attack: .2 }); },
+  scare() { noise({ dur: 1.4, gain: 1, f: 1200, type: 'highpass' }); tone({ f: 880, f2: 180, dur: 1.3, gain: .45, type: 'sawtooth' }); tone({ f: 933, f2: 190, dur: 1.3, gain: .4, type: 'sawtooth' }); tone({ f: 70, f2: 30, dur: 1.2, gain: .6, type: 'square' }); },
+  musicbox() { const n = [1318, 1175, 1046, 988, 880], st = Math.random() * 2 | 0; for (let i = 0; i < 3; i++) tone({ f: n[st + i] * rand(.985, 1), dur: .9, gain: .035, type: 'triangle', at: i * .45 }); },
+  jump() { noise({ dur: .12, gain: .12, f: 500 }); },
+  land(v) { noise({ dur: .18, gain: .45 * v, f: 380 }); tone({ f: 80, f2: 45, dur: .16, gain: .3 * v }); },
+  zap() { noise({ dur: .5, gain: .5, f: 3200, type: 'highpass' }); tone({ f: 60, f2: 1200, dur: .35, gain: .12, type: 'sawtooth' }); tone({ f: 1800, f2: 900, dur: .3, gain: .06, type: 'square', at: .05 }); },
+  crackle(v = 1) { noise({ dur: .04, gain: .25 * v, f: 4000, type: 'highpass' }); },
+  fizzle() { noise({ dur: .6, gain: .25, f: 2500, f2: 600, type: 'bandpass', q: 1.5 }); },
+  coil() { tone({ f: 80, f2: 320, dur: 1.2, gain: .2, type: 'sawtooth', attack: .1 }); noise({ dur: .9, gain: .2, f: 700, attack: .1 }); for (let i = 0; i < 4; i++) tone({ f: 110, dur: .08, gain: .25, type: 'square', at: .9 + i * .14 }); },
+  drag() { noise({ dur: .9, gain: .45, f: 260, f2: 120, attack: .05 }); tone({ f: 90, f2: 60, dur: .6, gain: .12, type: 'sawtooth' }); },
+  latch() { tone({ f: 1400, dur: .05, gain: .12, type: 'square' }); noise({ dur: .3, gain: .35, f: 1200, type: 'bandpass', q: 2, at: .04 }); },
+  oil() { noise({ dur: 1.4, gain: .5, f: 600, f2: 250, type: 'bandpass', q: 1.2, attack: .05 }); tone({ f: 900, f2: 380, dur: 1, gain: .08, type: 'sawtooth' }); },
+  crumple() { for (let i = 0; i < 12; i++) tone({ f: rand(600, 1700), dur: .03, gain: .14, type: 'square', at: i * .12 + rand(0, .05) }); noise({ dur: 1.6, gain: .35, f: 420, f2: 150, type: 'bandpass', q: 2, attack: .1 }); tone({ f: 95, f2: 42, dur: 1.5, gain: .22, type: 'sawtooth', attack: .2 }); },
+  scrape(v) { noise({ dur: .2, gain: .4 * v, f: 1700, type: 'bandpass', q: 4 }); tone({ f: rand(170, 260), dur: .1, gain: .14 * v, type: 'square' }); },
+  win() { [392, 494, 587, 784].forEach((f, i) => tone({ f, dur: 2.5, gain: .07, type: 'triangle', at: i * .12, attack: .05 })); },
+};
+
+/* =============== 게임 상태 =============== */
+const G = { started: false, hasLauncher: false, power: false, doorOpen: false, chase: 'none', chaseT: 0, cFlags: {}, f: {}, noteOpen: false, time: 0, heartT: 0, ambT: 8, breathT: 0, lookInteract: null, caughtT: 0, caughtShown: false, starter: false, checkpoint: 'hall', graceT: 0, safeT: 0, shake: 0, crackT: 0 };
+const player = { pos: new V3(0, 0, 2.2), vel: new V3(), vy: 0, onGround: true, jumpBuf: 0, landDip: 0, crouchT: 0, stamina: 100, exhausted: false, regenDelay: 0, bobT: 0, stepAcc: 0 };
+const probes = { L: makeProbe('L'), R: makeProbe('R') };
+
+makeInteract(pickup.g, { label: () => '[E] 클램프 런처 줍기', action: () => {
+  G.hasLauncher = true; scene.remove(pickup.g);
+  pickup.g.traverse(o => { const i = rayTargets.indexOf(o); if (i >= 0) rayTargets.splice(i, 1); });
+  sfx.pickup(); $('probes').style.opacity = 1;
+  setObjective('로비 문을 열어라', '문 위 걸쇠를 클램프로 물고, 뒤로 물러나 당겨라');
+  showMsg('묵직하다. 아직 전지가 살아 있다.');
+} });
+{
+  const noteMesh = new THREE.Mesh(new THREE.PlaneGeometry(.26, .34), new THREE.MeshStandardMaterial({ map: toTex(makeCanvas(104, 136, (g, w, h) => { g.fillStyle = '#cbbd98'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,25,10,.7)'; for (let y = 16; y < h - 10; y += 9) { g.beginPath(); g.moveTo(10, y); g.lineTo(rand(50, w - 10), y); g.stroke(); } stains(g, w, h, 4, .4); })), roughness: .9 }));
+  noteMesh.rotation.set(-Math.PI / 2, 0, .4); noteMesh.position.set(-3.5, 1.125, -1.5); scene.add(noteMesh);
+  makeInteract(noteMesh, { label: () => '[E] 메모 읽기', action: () => { G.noteOpen = true; $('note').style.display = 'block'; sfx.click(); } });
+}
+const openLobbyDoor = () => { if (lobbyDoor.target > 0) return; lobbyDoor.target = Math.PI / 2 * .94; lobbyDoor.col.active = false; sfx.creak(); sfx.clunk(); };
+function makePull(obj, data) { obj.userData.pull = data; makeInteract(obj, { range: 16, label: data.label, action: () => showMsg('손이 닿지 않는다. 클램프로 물고 당겨야 한다.') }); }
+makeInteract(lobbyDoor.pivot, { label: () => lobbyDoor.target > 0 ? null : '[E] 문 열기', action: () => { if (lobbyDoor.target > 0) return; sfx.clunk(); showMsg('잠겨 있다. 문 위 걸쇠가 걸려 있는데 손이 닿지 않는다.'); } });
+makePull(latch.grp, { label: () => latch.pulled ? null : '걸쇠: [클릭] 클램프로 물고 뒤로 당겨라', enabled: () => !latch.pulled, onPull: () => { latch.pulled = true; sfx.latch(); showMsg('걸쇠가 풀렸다.'); setTimeout(openLobbyDoor, 400); } });
+makePull(plug.mesh, { label: () => plug.state === 'stuck' ? '끼인 상자: [클릭] 클램프로 물고 뒤로 당겨라' : null, enabled: () => plug.state === 'stuck', onPull: () => { plug.state = 'moving'; plug.col.active = false; sfx.drag(); } });
+sparkBox.userData.spark = true;
+makeInteract(sparkBox, { range: 16, label: () => G.starter ? null : '비상 축전지: [클릭] 클램프로 건드려 충전', action: () => showMsg('철망 때문에 손이 닿지 않는다.') });
+term.userData.terminal = true;
+makeInteract(term, { range: 16, label: () => G.starter ? null : (probes.L.charge > 0 || probes.R.charge > 0) ? '기동 단자: 충전된 클램프를 쏴라!' : '발전기 기동 단자: 전하 필요', action: () => showMsg('맨손으로는 전하를 옮길 수 없다.') });
+makeInteract(exitBtn, { range: 16, label: () => exitGate.closed ? null : '비상 차단벽: [클릭] 또는 [E]', action: () => { if (Math.hypot(player.pos.x - exitBtn.position.x, player.pos.z - exitBtn.position.z) > 3.2) showMsg('너무 멀다. 클램프로 쏴라!'); else pressExit(); }, probe: pressExit });
+const pullLever = () => {
+  if (G.power || lever.pulling) return;
+  lever.pulling = true; lever.target = 2.7; sfx.lever();
+  setTimeout(powerOn, 500);
+};
+makePull(lever.pivot, { label: () => G.power ? null : !G.starter ? '레버: 기동기가 멈춰 있다' : '레버: [클릭] 클램프로 물고 당겨라', enabled: () => G.starter && !G.power, denied: () => G.power ? '' : '꿈쩍도 않는다. 먼저 발전기 기동 단자에 전하를 넣어야 한다.', onPull: pullLever });
+makeInteract(d1.mesh, { range: 4, label: () => G.doorOpen ? null : !G.power ? '보안문: 전력이 끊겨 있다' : '보안문: 양쪽 소켓을 연결하라', action: () => showMsg(!G.power ? '꿈쩍도 하지 않는다. 전력이 필요하다.' : '문 옆 두 소켓에 클램프를 동시에 물려야 한다.') });
+
+function powerOn() {
+  G.power = true; sfx.power();
+  setLamp(genLamp, 0xffc890, 'steady', 10); setLamp(corrLamp, 0xffb070, 'steady', 9);
+  sockets.L.setLit(1); sockets.R.setLit(1); setDoorLamps(0xd08a20); panelLampMat.color.set(0x30ff60); genLightMat.color.set(0x40ff70);
+  setObjective('보안문을 열어라', '문 옆 소켓 두 개에 클램프를 동시에 연결: 좌클릭 주황, 우클릭 초록');
+  showMsg('전력이 돌아왔다. 멀리서 무언가 삐걱거린다.', 4);
+  setTimeout(() => sfx.bang(.25), 2500);
+}
+function checkSockets() { if (G.power && !G.doorOpen && sockets.L.probe && sockets.R.probe) openD1(); }
+function openD1() {
+  G.doorOpen = true; d1.target = WH / 2 + 4.3; d1.speed = 1.3; sfx.grind(3.3); setDoorLamps(0x30ff60);
+  setObjective('보안문이 열렸다', '안으로 들어가라');
+  showMsg('보안문이 올라간다.');
+  setTimeout(() => { for (const s of ['L', 'R']) if (probes[s].state === 'attached') detach(probes[s]); }, 1200);
+}
+
+/* =============== UI =============== */
+function setObjective(t, sub = '') { $('objective').innerHTML = t ? `${t}${sub ? `<em>${sub}</em>` : ''}` : ''; }
+let msgTimer = 0;
+function showMsg(t, dur = 3) { const m = $('msg'); m.textContent = t; m.style.opacity = 1; msgTimer = dur; }
+const CONTROLS_HTML = `<table class="keys">
+<tr><td>WASD</td><td>이동</td></tr>
+<tr><td>Left Shift</td><td>달리기 (스태미나 소모)</td></tr>
+<tr><td>Space</td><td>점프</td></tr>
+<tr><td>Left Ctrl / C</td><td>웅크리기, 낮은 환풍구 통과</td></tr>
+<tr><td>마우스</td><td>시점 회전</td></tr>
+<tr><td>좌클릭</td><td><span class="dotL">●</span> 주황 클램프 발사 / 다시 누르면 회수</td></tr>
+<tr><td>우클릭</td><td><span class="dotR">●</span> 초록 클램프 발사 / 다시 누르면 회수</td></tr>
+<tr><td>당기기</td><td>손잡이에 클램프를 물린 채 뒤로 물러나기</td></tr>
+<tr><td>E</td><td>문, 버튼, 줍기, 읽기</td></tr>
+<tr><td>F</td><td>전체화면 (Ctrl+W 같은 브라우저 단축키를 막아줌)</td></tr>
+</table>`;
+let ovAction = null;
+function showOverlay({ title, sub = '', body = '', btn, onClick }) {
+  $('ovTitle').textContent = title; $('ovSub').textContent = sub; $('ovBody').innerHTML = body; $('ovBtn').textContent = btn;
+  ovAction = onClick; $('overlay').classList.remove('hidden');
+}
+$('ovBtn').addEventListener('click', () => { initAudio(); if (ovAction) ovAction(); });
+const coarse = matchMedia('(pointer:coarse)').matches;
+showOverlay({
+  title: 'WINDUP', sub: '메리윈드 장난감 공장, 챕터 1: 태엽이 다시 감길 때',
+  body: `<p>문을 닫은 지 수십 년 된 장난감 공장. 누군가 오늘 밤 불을 켜 두었다.</p>${CONTROLS_HTML}<p class="fine">헤드폰 권장.${coarse ? ' 이 게임은 키보드와 마우스가 필요합니다.' : ''}</p>`,
+  btn: '공장에 들어가기',
+  onClick: () => { if (!G.started) { G.started = true; beginGame(); } controls.lock(); }
+});
+function beginGame() {
+  setObjective('공장 로비를 조사하라', '쓸만한 것이 있을지도 모른다');
+  setTimeout(() => showMsg('불이 켜져 있다. 아무도 없는데.'), 1200);
+}
+controls.addEventListener('lock', () => $('overlay').classList.add('hidden'));
+controls.addEventListener('unlock', () => {
+  if (G.chase === 'dead' || G.chase === 'win' || G.chase === 'caught') return;
+  showOverlay({ title: '일시정지', sub: '태엽 소리가 멈추지 않았다', body: CONTROLS_HTML, btn: '계속하기', onClick: () => controls.lock() });
+});
+
+/* =============== 입력 =============== */
+const keys = {};
+addEventListener('keydown', (e) => {
+  if (controls.isLocked && (e.ctrlKey || e.code === 'Space' || e.code === 'Tab')) e.preventDefault();
+  keys[e.code] = true;
+  if (!controls.isLocked) return;
+  if (e.code === 'Space' && !e.repeat) player.jumpBuf = .15;
+  if (e.code === 'KeyE' && !e.repeat) onE();
+  if (e.code === 'KeyF' && !e.repeat) toggleFullscreen();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+document.addEventListener('mousedown', (e) => {
+  if (!controls.isLocked) return;
+  if (G.noteOpen) { closeNote(); return; }
+  if (e.button === 0) fireProbe('L'); else if (e.button === 2) fireProbe('R');
+});
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+async function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyE', 'KeyC', 'KeyF', 'ControlLeft', 'ShiftLeft']);
+    } else { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); await document.exitFullscreen(); }
+  } catch (e) {}
+}
+function closeNote() { G.noteOpen = false; $('note').style.display = 'none'; }
+function onE() {
+  if (G.noteOpen) { closeNote(); return; }
+  if (G.lookInteract && G.lookInteract.action) G.lookInteract.action();
+}
+
+/* =============== 플레이어 =============== */
+const STAND_H = 1.75, CROUCH_H = .95, EYE_STAND = 1.6, EYE_CROUCH = .78, PR = .3;
+const WALK = 3.9, SPRINT = 7.0, CROUCH_SPD = 1.9;
+const STEP = .36, GRAV = 19, JUMP_V = 6.3, SNAP = .5;
+function collides(x, z, y, h) {
+  for (const c of colliders) {
+    if (!c.active) continue;
+    if (x + PR > c.min.x && x - PR < c.max.x && z + PR > c.min.z && z - PR < c.max.z && y + h > c.min.y && y + STEP < c.max.y) return true;
+  }
+  return false;
+}
+function groundAt(x, z, y) {
+  let g = zoneFloor(x, z); const r = PR * .8;
+  for (const c of colliders) {
+    if (!c.active || c.max.y > y + STEP + .01 || c.max.y <= g) continue;
+    if (x + r > c.min.x && x - r < c.max.x && z + r > c.min.z && z - r < c.max.z) g = c.max.y;
+  }
+  return g;
+}
+const inVent = () => { const { x, z } = player.pos; return (x > 1.5 && x < 6 && z > -16.6 && z < -15.4) || !!ventCellAt(x, z); };
+function triggerTrap(run) {
+  run.active = true; sfx.oil(); G.shake = .5;
+  run.mat.color.set(0x16140c); run.mat.roughness = .06; run.mat.metalness = .9;
+  showMsg('기름이 쏟아진다! 미끄러져 내려간다!', 2.2);
+  player.vel.set(0, 0, 0);
+}
+function updatePlayer(dt) {
+  const P = player;
+  const wantC = keys.ControlLeft || keys.ControlRight || keys.KeyC;
+  let tgt = wantC ? 1 : 0;
+  if (!wantC && P.crouchT > .02 && (collides(P.pos.x, P.pos.z, P.pos.y, STAND_H) || zoneCeil(P.pos.x, P.pos.z) - P.pos.y < STAND_H)) tgt = 1;
+  P.crouchT += (tgt - P.crouchT) * Math.min(1, dt * 9);
+  const h = lerp(STAND_H, CROUCH_H, P.crouchT);
+  const fwd = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), str = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  camera.getWorldDirection(_f); _f.y = 0; _f.normalize(); _r.crossVectors(_f, UP);
+  _w.set(0, 0, 0).addScaledVector(_f, fwd).addScaledVector(_r, str);
+  const moving = _w.lengthSq() > 0; if (moving) _w.normalize();
+  const crouching = P.crouchT > .5;
+
+  // 덕트 경사: 미끄럼틀 / 함정
+  const vc = ventCellAt(P.pos.x, P.pos.z), run = vc && vc.run;
+  if (run && run.trap && !run.active && P.onGround) { const a = run.axis === 'x' ? P.pos.x : P.pos.z; if ((a - run.a0) / (run.a1 - run.a0) > .5) triggerTrap(run); }
+  const trapOn = !!(run && run.trap && run.active);
+  const sliding = P.onGround && !!run && (Math.abs(run.slope) > .3 || trapOn);
+
+  const sprinting = !sliding && (keys.ShiftLeft || keys.ShiftRight) && moving && fwd >= 0 && !crouching && !P.exhausted && P.stamina > 0;
+  const speed = crouching ? CROUCH_SPD : sprinting ? SPRINT : WALK;
+  if (sprinting) { P.stamina -= 15 * dt; P.regenDelay = .9; if (P.stamina <= 0) { P.stamina = 0; P.exhausted = true; showMsg('숨이 차다…', 1.5); } }
+  else { P.regenDelay -= dt; if (P.regenDelay <= 0) P.stamina = Math.min(100, P.stamina + (moving ? 20 : 32) * dt); if (P.exhausted && P.stamina > 35) P.exhausted = false; }
+
+  if (sliding) {
+    const gx = run.axis === 'x' ? run.slope : 0, gz = run.axis === 'z' ? run.slope : 0, k = trapOn ? 44 : 26;
+    P.vel.x -= gx * k * dt; P.vel.z -= gz * k * dt;
+    if (!trapOn) { P.vel.x += _w.x * 6 * dt; P.vel.z += _w.z * 6 * dt; }
+    const damp = Math.max(0, 1 - dt * 4);
+    if (run.axis === 'x') P.vel.z *= damp; else P.vel.x *= damp;
+    const sp = Math.hypot(P.vel.x, P.vel.z); if (sp > 13) { P.vel.x *= 13 / sp; P.vel.z *= 13 / sp; }
+  } else {
+    const acc = Math.min(1, dt * (P.onGround ? 11 : 3));
+    P.vel.x += (_w.x * speed - P.vel.x) * acc; P.vel.z += (_w.z * speed - P.vel.z) * acc;
+  }
+  const nx = P.pos.x + P.vel.x * dt; if (!collides(nx, P.pos.z, P.pos.y, h)) P.pos.x = nx; else P.vel.x *= .2;
+  const nz = P.pos.z + P.vel.z * dt; if (!collides(P.pos.x, nz, P.pos.y, h)) P.pos.z = nz; else P.vel.z *= .2;
+
+  // 수직: 점프, 중력, 착지, 천장
+  if (P.jumpBuf > 0) P.jumpBuf -= dt;
+  if (P.jumpBuf > 0 && P.onGround && P.crouchT < .4 && !trapOn) { P.vy = JUMP_V; P.onGround = false; P.jumpBuf = 0; P.stamina = Math.max(0, P.stamina - 4); sfx.jump(); }
+  const gnd = groundAt(P.pos.x, P.pos.z, P.pos.y);
+  let ny;
+  if (P.onGround && P.vy <= 0 && gnd >= P.pos.y - SNAP) { ny = gnd; P.vy = 0; }
+  else {
+    P.vy -= GRAV * dt; ny = P.pos.y + P.vy * dt;
+    if (ny <= gnd) { if (P.vy < -6) { const v = Math.min(1, -P.vy / 13); sfx.land(v); P.landDip = .08 + v * .22; } ny = gnd; P.vy = 0; P.onGround = true; }
+    else P.onGround = false;
+  }
+  const ce = zoneCeil(P.pos.x, P.pos.z);
+  if (ny + h > ce) { ny = Math.max(gnd, ce - h); if (P.vy > 0) P.vy = 0; }
+  if (P.vy > 0 && collides(P.pos.x, P.pos.z, ny, h)) { ny = P.pos.y; P.vy = 0; }
+  P.pos.y = ny;
+  if (P.pos.y < -40) { P.pos.set(0, 0, 2.2); P.vy = 0; }
+
+  const spd = Math.hypot(P.vel.x, P.vel.z);
+  const grounded = P.onGround && !sliding;
+  if (grounded) { P.bobT += dt * spd * (crouching ? 2.2 : 1.9); P.stepAcc += spd * dt; }
+  const stride = sprinting ? 2.2 : crouching ? 1.0 : 1.65;
+  if (P.stepAcc > stride) { P.stepAcc = 0; sfx.step(sprinting ? .55 : crouching ? .14 : .32, inVent()); }
+  if (AC && slideGain) slideGain.gain.setTargetAtTime(sliding ? Math.min(.35, spd * .03) : 0, AC.currentTime, .08);
+  if (sliding && !trapOn && !G.f.slid) { G.f.slid = true; showMsg('미끄러진다!', 1.5); }
+  if (P.exhausted) { G.breathT -= dt; if (G.breathT <= 0) { G.breathT = .85; sfx.breath(); } }
+
+  const eye = lerp(EYE_STAND, EYE_CROUCH, P.crouchT);
+  const bobAmp = grounded ? Math.min(1, spd / 4) * (sprinting ? .065 : .035) : 0;
+  P.landDip = Math.max(0, P.landDip - dt * 1.2);
+  G.shake = Math.max(0, G.shake - dt);
+  const sh = G.shake * .06 + (sliding ? Math.min(.02, spd * .0016) : 0);
+  camera.position.set(P.pos.x + rand(-sh, sh), P.pos.y + eye + Math.sin(P.bobT * 2) * bobAmp - P.landDip + rand(-sh, sh), P.pos.z + rand(-sh, sh));
+  const fovT = (sprinting && spd > 5) || (sliding && spd > 7) ? 82 : 74;
+  if (Math.abs(camera.fov - fovT) > .05) { camera.fov += (fovT - camera.fov) * Math.min(1, dt * 6); camera.updateProjectionMatrix(); }
+  camera.updateMatrixWorld();
+  const st = $('stamina'); st.style.opacity = P.stamina < 99.5 ? 1 : 0; st.firstElementChild.style.width = P.stamina + '%'; st.classList.toggle('low', P.exhausted);
+}
+
+/* =============== 시선 / 힌트 =============== */
+const raycaster = new THREE.Raycaster(), CENTER = new THREE.Vector2(0, 0);
+function lookHit(far) { raycaster.setFromCamera(CENTER, camera); raycaster.far = far; return raycaster.intersectObjects(rayTargets, false)[0]; }
+const crouchHint = () => player.crouchT < .5 ? '낮은 환풍구: [Ctrl / C] 웅크리기' : null;
+const hints = [
+  { x: 1.5, z: -16, r: 2.4, text: () => plug.state === 'stuck' ? null : crouchHint() },
+  { x: 6, z: -16, r: 2.4, text: crouchHint },
+  { x: -18.5, z: -30, r: 3.2, text: () => G.chase === 'run' ? '덕트 안으로!' : null },
+  { x: -12.8, z: -30.6, r: 2.4, text: () => G.chase === 'run' ? '[Space] 뛰어넘기' : null },
+];
+function updateInteraction() {
+  let label = null, active = false;
+  G.lookInteract = null;
+  if (G.noteOpen) label = '[E] 닫기';
+  else if (probes.L.pull || probes.R.pull) label = '뒤로 물러나서 당겨라';
+  else {
+    const hit = lookHit(18);
+    const it = hit && findUp(hit.object, 'interact');
+    if (it && hit.distance <= it.range) { label = it.label ? it.label() : null; if (label) { G.lookInteract = it; active = true; } }
+    if (!label) for (const h of hints) if (Math.hypot(player.pos.x - h.x, player.pos.z - h.z) < h.r) { const t = h.text(); if (t) { label = t; break; } }
+  }
+  $('prompt').textContent = label || '';
+  $('crosshair').classList.toggle('on', active);
+}
+function updateTriggers() {
+  const { x, z } = player.pos;
+  if (G.hasLauncher && !G.f.enteredA && z < -7) { G.f.enteredA = true; if (!G.power) setObjective('보안문을 열 방법을 찾아라', '복도 끝의 문은 전력이 끊겨 있다'); }
+  if (!G.f.plugSeen && plug.state === 'stuck' && z < -13 && z > -19) { G.f.plugSeen = true; setObjective('환풍구를 막은 상자를 끌어내라', '손잡이를 클램프로 물고 뒤로 물러나라'); }
+  if (!G.f.gen && x > 6.3) { G.f.gen = true; if (!G.starter) setObjective('발전기를 가동하라', '기동 단자에 전하가 필요하다. 철망 너머 축전지를 클램프로 건드려라'); }
+  if (G.doorOpen && G.chase === 'none' && z < -28) startChase();
+  if (G.chase === 'run' && !G.f.ventIn && x < -20.4) { G.f.ventIn = true; G.checkpoint = 'vent'; setObjective('덕트를 따라 도망쳐라', '초록 화살표를 따라가라. 번들거리는 오르막은 함정이다'); }
+  if (G.chase === 'run' && x < ROOM.x2 - .1) { G.chase = 'exit'; setObjective('비상 차단벽을 내려라!', '빨간 버튼: 클램프 발사 또는 [E]'); showMsg('버튼을 눌러!', 2); }
+}
+
+/* =============== 클램프 발사 =============== */
+const PROBE_RANGE = 20, TETHER = 16, PULL_DIST = 1.4;
+function fireProbe(side) {
+  if (!G.hasLauncher) { showMsg('맨손으로는 아무것도 할 수 없다.'); return; }
+  if (G.chase === 'caught' || G.chase === 'dead') return;
+  const p = probes[side];
+  if (p.state === 'attached') { detach(p); sfx.retract(); return; }
+  if (p.state !== 'ready') return;
+  const hit = lookHit(PROBE_RANGE);
+  const start = tipWorld(p, new V3());
+  scene.add(p.mesh); p.mesh.position.copy(start); p.mesh.scale.setScalar(2.2);
+  if (hit) { p.hitObj = hit.object; const s = findUp(hit.object, 'socket'); p.target.copy(s ? s.center : hit.point); }
+  else { p.hitObj = null; raycaster.ray.at(PROBE_RANGE, p.target); }
+  p.state = 'flying'; vmKick[side] = 1; sfx.fire(side);
+}
+function detach(p) { if (p.socket) { p.socket.probe = null; p.socket.setLit(G.power ? 1 : 0); p.socket = null; } p.pull = null; p.state = 'returning'; }
+function resolveProbe(p) {
+  const o = p.hitObj;
+  const socket = o && findUp(o, 'socket'), inter = o && findUp(o, 'interact'), pull = o && findUp(o, 'pull');
+  if (o && findUp(o, 'spark')) {
+    if (G.starter) sfx.tink();
+    else { p.charge = 7; sfx.zap(); G.shake = .15; showMsg('클램프가 전기를 머금었다! 식기 전에 기동 단자로!', 3); }
+    p.state = 'returning'; return;
+  }
+  if (o && findUp(o, 'terminal')) {
+    if (G.starter) sfx.tink();
+    else if (p.charge > 0) { p.charge = 0; chargeStarter(); }
+    else { sfx.tink(); showMsg('기동 단자다. 전하가 없으면 소용없다.'); }
+    p.state = 'returning'; return;
+  }
+  if (p.charge > 0) { p.charge = 0; sfx.fizzle(); showMsg('엉뚱한 곳에 전하를 흘려 버렸다.'); }
+  if (socket) {
+    if (!G.power) { showMsg('소켓에 전기가 흐르지 않는다.'); sfx.tink(); }
+    else if (socket.side !== p.side) { showMsg(socket.side === 'L' ? '주황 소켓이다. 좌클릭으로.' : '초록 소켓이다. 우클릭으로.'); sfx.tink(); }
+    else if (!socket.probe && !G.doorOpen) { p.state = 'attached'; p.socket = socket; socket.probe = p; socket.setLit(2); sfx.attach(); checkSockets(); return; }
+  } else if (pull) {
+    if (pull.enabled && !pull.enabled()) { const m = pull.denied && pull.denied(); if (m) showMsg(m); sfx.tink(); }
+    else { p.state = 'attached'; p.pull = pull; p.pullPos.copy(p.target); p.pullMin = Math.hypot(player.pos.x - p.target.x, player.pos.z - p.target.z); sfx.attach(); return; }
+  } else if (inter && inter.probe) inter.probe();
+  else sfx.tink();
+  p.state = 'returning';
+}
+function chargeStarter() {
+  G.starter = true; sfx.coil(); G.shake = .2;
+  termBulbMat.color.set(0xffc060); genLightMat.color.set(0xffa020);
+  setObjective('레버를 당겨라', '손이 닿지 않는 높이: 클램프로 물고 뒤로 물러나라');
+  showMsg('기동 코일이 돌기 시작했다!', 3);
+}
+function updateProbes(dt) {
+  for (const side of ['L', 'R']) {
+    const p = probes[side];
+    if (p.charge > 0) {
+      p.charge -= dt;
+      if (p.charge <= 0) { p.charge = 0; sfx.fizzle(); showMsg('클램프의 전하가 흩어졌다.'); }
+      else { G.crackT -= dt; if (G.crackT <= 0) { G.crackT = rand(.08, .35); sfx.crackle(.5); } }
+    }
+    p.mat.emissive.set(p.charge > 0 ? 0xcfefff : p.color); p.mat.emissiveIntensity = p.charge > 0 ? 1.5 + Math.random() * 2.5 : .9;
+    if (p.state === 'ready') continue;
+    const tip = tipWorld(p, _tip), pos = p.mesh.position;
+    if (p.state === 'flying') {
+      const d = pos.distanceTo(p.target), step = 55 * dt;
+      if (d > .001) p.mesh.lookAt(p.target);
+      if (d <= step) { pos.copy(p.target); resolveProbe(p); }
+      else pos.addScaledVector(_v.subVectors(p.target, pos).normalize(), step);
+    } else if (p.state === 'returning') {
+      const d = pos.distanceTo(tip), step = 38 * dt;
+      if (d <= step + .05) { probeHome(p); sfx.click(); continue; }
+      pos.addScaledVector(_v.subVectors(tip, pos).normalize(), step);
+    } else if (p.state === 'attached') {
+      const ap = p.socket ? p.socket.center : p.pullPos;
+      const d = Math.hypot(player.pos.x - ap.x, player.pos.z - ap.z);
+      if (p.pull) {
+        if (d < p.pullMin) p.pullMin = d;
+        if (d > p.pullMin + PULL_DIST) { const pl = p.pull; for (const s of ['L', 'R']) if (probes[s].pull === pl) detach(probes[s]); sfx.retract(); pl.onPull(); }
+      } else if (d > TETHER) { showMsg('케이블 길이가 한계에 달했다!'); detach(p); }
+    }
+    setCable(p.cable, tip, pos);
+  }
+  for (const s of ['L', 'R']) {
+    const p = probes[s];
+    $('pr' + s).lastElementChild.textContent = p.charge > 0 && p.state !== 'attached' ? `충전 ${Math.ceil(p.charge)}`
+      : { ready: s === 'L' ? '좌클릭' : '우클릭', flying: '발사', returning: '회수', attached: p.pull ? '당기는 중' : '연결됨' }[p.state];
+  }
+}
+
+/* =============== 문 / 레버 / 장치 =============== */
+function overlapsPlayer(c) { const P = player.pos; return P.x + PR > c.min.x && P.x - PR < c.max.x && P.z + PR > c.min.z && P.z - PR < c.max.z; }
+function updateDoors(dt) {
+  if (lobbyDoor.angle < lobbyDoor.target) { lobbyDoor.angle = Math.min(lobbyDoor.target, lobbyDoor.angle + dt * 1.6); lobbyDoor.pivot.rotation.y = lobbyDoor.angle; }
+  if (latch.pulled && latch.drop < 1) { latch.drop = Math.min(1, latch.drop + dt * 4); latch.grp.position.y = latch.baseY - latch.drop * .3; latch.grp.rotation.z = latch.drop * .5; }
+  if (d1.y !== d1.target) {
+    const dir = Math.sign(d1.target - d1.y); d1.y += dir * d1.speed * dt;
+    if ((d1.target - d1.y) * dir < 0) d1.y = d1.target;
+    d1.mesh.position.y = d1.y; d1.col.min.y = d1.y - WH / 2; d1.col.max.y = d1.y + WH / 2;
+  }
+  lever.angle += (lever.target - lever.angle) * Math.min(1, dt * 10); lever.pivot.rotation.z = lever.angle;
+  if (G.power) genBlade.rotation.z += dt * 14; else if (G.starter) genBlade.rotation.z += dt * 2.5;
+  if (plug.state === 'moving') {
+    plug.t = Math.min(1, plug.t + dt * 1.6); const e = 1 - Math.pow(1 - plug.t, 3);
+    plug.mesh.position.lerpVectors(plug.from, plug.to, e); plug.mesh.position.y += Math.sin(e * Math.PI) * .25;
+    plug.mesh.rotation.y = e * .5; plug.mesh.rotation.z = Math.sin(e * Math.PI) * .25;
+    if (plug.t >= 1) {
+      plug.state = 'out'; sfx.clunk(); G.shake = .15;
+      const t = plug.to; plug.col.min.set(t.x - .5, 0, t.z - .5); plug.col.max.set(t.x + .5, .98, t.z + .5);
+      setObjective('정비 환풍구로 들어가라', '[Ctrl / C] 웅크리고 동쪽으로'); showMsg('길이 뚫렸다.');
+    }
+  } else if (plug.state === 'out' && !plug.col.active && !overlapsPlayer(plug.col)) plug.col.active = true;
+  if (exitGate.closing) {
+    exitGate.mesh.position.y = Math.max(exitGate.downY, exitGate.mesh.position.y - dt * 16);
+    if (exitGate.mesh.position.y <= exitGate.downY) { exitGate.closing = false; sfx.bang(1); G.shake = .6; }
+  }
+}
+let sparkT = 0;
+function updateSpark(dt) {
+  sparkT -= dt;
+  if (sparkT > 0) return;
+  sparkT = rand(.05, .45);
+  const on = !G.starter ? Math.random() < .55 : Math.random() < .12;
+  sparkLight.intensity = on ? rand(2, 7) : 0; sparkArc.visible = on;
+  if (on) {
+    sparkArc.rotation.z = rand(-.4, .4); sparkArc.scale.set(rand(.5, 1.2), 1, 1);
+    const d = Math.hypot(player.pos.x - 13, player.pos.z + 10.3);
+    if (d < 11 && Math.random() < .5) sfx.crackle(1 / (1 + d * .3));
+  }
+}
+function pressExit() {
+  if (exitGate.closed) return;
+  if (player.pos.x > -73.6) { showMsg('먼저 대피소 안으로 들어가라!'); sfx.tink(); return; }
+  exitGate.closed = exitGate.closing = true; exitGate.col.active = true; exitGate.btnMat.emissiveIntensity = .05;
+  sfx.clunk(); sfx.grind(.6); showMsg('차단벽이 떨어진다!', 2);
+  if ((G.chase === 'run' || G.chase === 'exit') && mon.p.x > ROOM.x2 + .3) { G.chase = 'safe'; G.safeT = 0; setObjective(''); }
+}
+
+/* =============== 추격 =============== */
+function once(t, fn) { if (G.chaseT >= t && !G.cFlags[t]) { G.cFlags[t] = true; fn(); } }
+function startChase() {
+  G.chase = 'intro'; G.chaseT = 0; G.cFlags = {};
+  mon.trail = [{ x: player.pos.x, y: player.pos.y, z: player.pos.z }];
+  d1.target = WH / 2; d1.speed = 14; sfx.bang(1);
+  setLamp(hallLamp, 0xffa860, 'off', 8); setObjective('');
+  showMsg('문이… 닫혔다.', 2);
+  for (const s of ['L', 'R']) if (probes[s].state === 'attached') detach(probes[s]);
+}
+function emergency(on) {
+  for (const L of chaseLamps) on ? setLamp(L, 0xff2010, 'pulse', 11) : resetLamp(L);
+  on ? setLamp(hallLamp, 0xff2010, 'flicker', 9) : resetLamp(hallLamp);
+}
+function recordTrail() {
+  const t = mon.trail, P = player.pos, last = t[t.length - 1];
+  if (last && Math.hypot(P.x - last.x, P.z - last.z) <= .6 && Math.abs(P.y - last.y) < .5) return;
+  // 되돌아온 길은 잘라낸다 (함정/막다른 길을 따라 들어가지 않음)
+  for (let k = 0; k < t.length - 4; k++) { const c = t[k]; if (Math.hypot(P.x - c.x, P.z - c.z) < 1.1 && Math.abs(P.y - c.y) < .8) { t.length = k + 1; break; } }
+  t.push({ x: P.x, y: P.y, z: P.z });
+}
+function pathDistance() {
+  let d = 0, px = mon.p.x, py = mon.p.y, pz = mon.p.z;
+  for (const c of mon.trail) { d += Math.hypot(c.x - px, c.y - py, c.z - pz); px = c.x; py = c.y; pz = c.z; }
+  return d + Math.hypot(player.pos.x - px, player.pos.y - py, player.pos.z - pz);
+}
+function applyBodyPose() {
+  const c = mon.crawl, s = mon.slopeS;
+  mon.body.rotation.x = c * (1.45 - Math.atan(s));
+  mon.body.position.set(0, c * (.42 - s * 2.9), -3.0 * c);
+  mon.body.scale.set(1, 1 - .12 * c, 1 - .08 * c);
+}
+function animateMonster(dt, moving, speed) {
+  if (mon.keySpin) mon.key.rotation.z += dt * 5;
+  const cr = mon.crawl > .5;
+  if (mon.mode === 'crumple') {
+    const k = Math.min(1, dt * 14);
+    for (const a of mon.arms) { a.rotation.x += (-2.3 + rand(-.7, .7) - a.rotation.x) * k; a.rotation.z = rand(-.3, .3); }
+    for (const l of mon.legs) l.rotation.x = rand(-.3, .3) * mon.crawl;
+    mon.crackT -= dt; if (mon.crackT <= 0) { mon.crackT = rand(.08, .2); sfx.clack(1 / (1 + mon.p.distanceTo(player.pos) * .08)); }
+  } else if (moving) {
+    mon.walkT += dt * (2.6 + speed * .55);
+    const s = Math.sin(mon.walkT), j = Math.sign(s) * Math.pow(Math.abs(s), .55);
+    const vol = 1 / (1 + mon.p.distanceTo(player.pos) * .12);
+    if (cr) {
+      mon.legs[0].rotation.x = j * .3; mon.legs[1].rotation.x = -j * .3;
+      mon.arms[0].rotation.x = -2.35 + j * .55; mon.arms[1].rotation.x = -2.35 - j * .55;
+      mon.arms[0].rotation.z = mon.arms[1].rotation.z = 0;
+      mon.elbows[0].rotation.x = -.2 - Math.max(0, j) * .7; mon.elbows[1].rotation.x = -.2 - Math.max(0, -j) * .7;
+      mon.bob = Math.abs(Math.cos(mon.walkT)) * .1;
+      mon.body.rotation.z = j * .09;
+      if (Math.sign(s) !== mon.stepSign) { mon.stepSign = Math.sign(s); sfx.scrape(vol); }
+    } else {
+      mon.legs[0].rotation.x = j * .55; mon.legs[1].rotation.x = -j * .55;
+      mon.bob = Math.abs(Math.cos(mon.walkT)) * .14;
+      mon.body.rotation.z = j * .05;
+      if (Math.sign(s) !== mon.stepSign) { mon.stepSign = Math.sign(s); sfx.thud(vol); }
+      mon.arms[0].rotation.x = lerp(-j * .6, -1.45 + Math.sin(mon.walkT * 2) * .12, mon.reach);
+      mon.arms[1].rotation.x = lerp(j * .6, -1.45 - Math.sin(mon.walkT * 2) * .12, mon.reach);
+    }
+  } else if (mon.atVent) {
+    const b = cr ? -2.6 : -1.5, a = cr ? .4 : .25;
+    mon.arms[0].rotation.x = b + Math.sin(G.time * 9) * a; mon.arms[1].rotation.x = b - Math.sin(G.time * 9) * a;
+  }
+  if (mon.twitching) {
+    mon.twitchT -= dt;
+    if (mon.twitchT <= 0) { mon.twitchT = rand(.25, 1.1); mon.headTgt.set(rand(-.15, .2), rand(-.35, .35), rand(-.45, .45)); if (Math.random() < .4) sfx.clack(1 / (1 + mon.p.distanceTo(player.pos) * .1)); }
+    const k = Math.min(1, dt * 18);
+    mon.head.rotation.x += (mon.headTgt.x - 1.25 * mon.crawl - mon.head.rotation.x) * k;
+    mon.head.rotation.y += (mon.headTgt.y - mon.head.rotation.y) * k;
+    mon.head.rotation.z += (mon.headTgt.z - mon.head.rotation.z) * k;
+  }
+  mon.jaw.rotation.x = mon.jawOpen * (.75 + .25 * Math.sin(G.time * 22));
+}
+function updateThreat(dt, d) {
+  const k = G.chase === 'win' || G.chase === 'none' ? 0 : clamp(1 - (d - 2) / 12, 0, 1);
+  $('vignette').style.opacity = (k * .85).toFixed(2);
+  const on = G.chase === 'run' || G.chase === 'exit' || G.chase === 'safe' || (G.chase === 'intro' && G.chaseT > 2.5);
+  if (AC && chaseGain) chaseGain.gain.setTargetAtTime(on ? .045 + k * .05 : 0, AC.currentTime, .3);
+  G.heartT -= dt;
+  if (k > .05 && G.heartT <= 0) { sfx.heart(.25 + k * .5); G.heartT = lerp(1.0, .38, k); }
+  flashlight.intensity = FLASH_BASE * (k > .5 && Math.random() < k * .25 ? .2 : 1);
+}
+function updateChase(dt) {
+  const C = G.chase;
+  if (C === 'none' || C === 'win' || C === 'dead') return;
+  if (C === 'caught') { jumpscare(dt); return; }
+  G.chaseT += dt; const T = G.chaseT;
+  recordTrail();
+  if (C === 'intro') {
+    once(.6, () => { stageSpot.intensity = 70; sfx.clunk(); });
+    once(1.7, () => { sfx.ratchet(); mon.keySpin = true; mon.eyeMat.color.set(0xfff0a0); });
+    if (T > 1.9) { const k = Math.min(1, dt * 10); mon.head.rotation.x += (0 - mon.head.rotation.x) * k; mon.head.rotation.z += (0 - mon.head.rotation.z) * k; }
+    once(2.5, () => { sfx.roar(); mon.jawOpen = .55; emergency(true); setObjective('도망쳐!', '[Shift] 달리기, 서쪽 직원 통로 끝 환기 덕트로'); showMsg('도망쳐!', 2); });
+    if (T >= 3.1) { G.chase = 'run'; mon.twitching = true; stageSpot.intensity = 10; }
+    animateMonster(dt, false, 0);
+    mon.g.position.copy(mon.p);
+    updateThreat(dt, mon.p.distanceTo(player.pos));
+    return;
+  }
+  const pathD = pathDistance();
+  if (G.graceT > 0) G.graceT -= dt;
+  const crawl = mon.mode === 'crawl';
+  let speed = crawl ? (pathD > 16 ? 10.5 : pathD > 8 ? 7.8 : 6.3) : (pathD > 13 ? 6.7 : pathD > 6 ? 5.5 : 5.05);
+  if (C === 'safe') speed = crawl ? 8 : 5.5;
+  let remain = (mon.mode === 'crumple' || G.graceT > 0) ? 0 : speed * dt, moved = false, tx = player.pos.x, tz = player.pos.z;
+  if (mon.mode === 'crumple') {
+    mon.crumpleT += dt; mon.crawl = clamp(mon.crumpleT / 1.5, 0, 1);
+    if (mon.crumpleT >= 1.7) { mon.mode = 'crawl'; mon.crawl = 1; }
+    if (mon.trail.length) { tx = mon.trail[0].x; tz = mon.trail[0].z; }
+  }
+  while (remain > 0 && mon.trail.length) {
+    const tg = mon.trail[0];
+    if (mon.mode === 'walk' && tg.x < -20.1) {
+      mon.mode = 'crumple'; mon.crumpleT = 0; sfx.crumple(); G.shake = Math.max(G.shake, .25);
+      if (player.pos.distanceTo(mon.p) < 32) showMsg('그것이 몸을 구겨 넣고 있다…', 2.5);
+      tx = tg.x; tz = tg.z; break;
+    }
+    if (exitGate.closed && tg.x < ROOM.x2 + .25) { mon.atVent = true; break; }
+    const dx = tg.x - mon.p.x, dz = tg.z - mon.p.z, d = Math.hypot(dx, dz);
+    tx = tg.x; tz = tg.z; moved = true;
+    if (d <= remain) { mon.p.x = tg.x; mon.p.z = tg.z; remain -= d; mon.trail.shift(); }
+    else { mon.p.x += dx / d * remain; mon.p.z += dz / d * remain; remain = 0; }
+  }
+  if (!mon.trail.length && remain > 0 && C !== 'safe' && !(mon.mode === 'walk' && player.pos.x < -20.1)) {
+    const dx = player.pos.x - mon.p.x, dz = player.pos.z - mon.p.z, d = Math.hypot(dx, dz);
+    if (d > .8) { mon.p.x += dx / d * remain; mon.p.z += dz / d * remain; moved = true; }
+  }
+  if (mon.mode === 'walk') mon.p.y += (0 - mon.p.y) * Math.min(1, dt * 5);
+  else mon.p.y = zoneFloor(mon.p.x, mon.p.z);
+  const want = mon.atVent ? -Math.PI / 2 : Math.atan2(tx - mon.p.x, tz - mon.p.z);
+  let diff = want - mon.g.rotation.y; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  mon.g.rotation.y += diff * Math.min(1, dt * 8);
+  const vc = ventCellAt(mon.p.x, mon.p.z), ry = mon.g.rotation.y;
+  const sl = vc && vc.run ? (vc.run.axis === 'x' ? vc.run.slope * Math.sin(ry) : vc.run.slope * Math.cos(ry)) : 0;
+  mon.slopeS += (sl - mon.slopeS) * Math.min(1, dt * 6);
+  applyBodyPose();
+  mon.reach = lerp(mon.reach, (pathD < 5 || mon.atVent) ? 1 : 0, Math.min(1, dt * 4));
+  animateMonster(dt, moved && !mon.atVent, speed);
+  mon.g.position.set(mon.p.x, mon.p.y + mon.bob, mon.p.z);
+  if (C === 'run' || C === 'exit') {
+    const dy = Math.abs(player.pos.y - mon.p.y);
+    if (Math.hypot(player.pos.x - mon.p.x, player.pos.z - mon.p.z) < (crawl ? 1.7 : 1.45) && dy < 2 && pathD < 3.8) { caught(); return; }
+  } else if (C === 'safe') {
+    if (mon.atVent) { mon.bangT -= dt; if (mon.bangT <= 0) { mon.bangT = rand(.5, 1.2); sfx.bang(.5); G.shake = Math.max(G.shake, .12); } }
+    G.safeT += dt; if (G.safeT > 3.2) { win(); return; }
+  }
+  updateThreat(dt, pathD);
+}
+function caught() {
+  G.chase = 'caught'; G.caughtT = 0; sfx.scare();
+  mon.jawOpen = .8; mon.reach = 1; mon.crawl = 0; mon.slopeS = 0; applyBodyPose();
+  mon.arms.forEach(a => a.rotation.z = 0); mon.elbows.forEach(e => e.rotation.set(-.1, 0, 0));
+  const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = .9;
+  requestAnimationFrame(() => { fl.style.transition = 'opacity .6s'; fl.style.opacity = 0; });
+  for (const s of ['L', 'R']) { probeHome(probes[s]); probes[s].charge = 0; }
+  if (AC && slideGain) slideGain.gain.setTargetAtTime(0, AC.currentTime, .05);
+  player.vy = 0;
+}
+function jumpscare(dt) {
+  G.caughtT += dt;
+  camera.getWorldDirection(_f); _f.y = 0; _f.normalize();
+  const sh = .05;
+  mon.g.position.set(camera.position.x + _f.x * .95 + rand(-sh, sh), camera.position.y - 3.78 + rand(-sh, sh), camera.position.z + _f.z * .95);
+  mon.g.rotation.set(0, Math.atan2(-_f.x, -_f.z), 0);
+  mon.head.rotation.set(rand(-.1, .1), rand(-.15, .15), rand(-.3, .3));
+  mon.jaw.rotation.x = .7 + Math.sin(G.time * 40) * .1;
+  mon.arms.forEach(a => a.rotation.x = -1.6);
+  camera.rotation.z = rand(-.05, .05);
+  $('vignette').style.opacity = .9;
+  if (G.caughtT > 1.35 && !G.caughtShown) {
+    G.caughtShown = true; G.chase = 'dead'; if (chaseGain) chaseGain.gain.setTargetAtTime(0, AC.currentTime, .2);
+    controls.unlock();
+    const tip = G.checkpoint === 'vent' ? '초록 화살표만 따라가라. 번들거리는 오르막은 함정이고, 미끄럼틀 위에선 스태미나가 회복된다.' : '스태미나를 아껴 쓰고, 통로의 상자는 [Space]로 뛰어넘어라.';
+    showOverlay({ title: '잡혔다', sub: '태엽이 다 풀릴 때까지, 그것은 멈추지 않는다.', body: `<p class="fine">${tip}</p>`, btn: '체크포인트에서 다시', onClick: () => { resetChase(); controls.lock(); } });
+  }
+}
+function resetChase() {
+  G.cFlags = {}; G.caughtShown = false; G.chaseT = 0; G.graceT = 0; G.safeT = 0;
+  monsterHomePose(); stageSpot.intensity = 0;
+  exitGate.closed = exitGate.closing = false; exitGate.mesh.position.y = exitGate.baseY; exitGate.col.active = false; exitGate.btnMat.emissiveIntensity = .6;
+  player.vel.set(0, 0, 0); player.vy = 0; player.onGround = true; player.jumpBuf = 0; player.landDip = 0;
+  player.stamina = 100; player.exhausted = false; player.crouchT = 0;
+  $('vignette').style.opacity = 0; flashlight.intensity = FLASH_BASE;
+  for (const s of ['L', 'R']) { probeHome(probes[s]); probes[s].charge = 0; }
+  if (G.checkpoint === 'vent') {
+    player.pos.set(vcx(-2), 0, vcz(0)); camera.rotation.set(0, Math.PI / 2, 0);
+    mon.p.set(-12, 0, -30); mon.g.position.copy(mon.p); mon.g.rotation.set(0, -Math.PI / 2, 0);
+    mon.head.rotation.set(0, 0, 0); mon.eyeMat.color.set(0xfff0a0); mon.keySpin = true; mon.twitching = true; mon.jawOpen = .55;
+    mon.trail = [{ x: -17, y: 0, z: -30 }, { x: -19.6, y: 0, z: -30 }, { x: -21.2, y: 0, z: -30 }, { x: -23.6, y: 0, z: -30 }, { x: player.pos.x, y: 0, z: player.pos.z }];
+    G.chase = 'run'; G.graceT = 1.2; stageSpot.intensity = 10; emergency(true); sfx.roar();
+    setObjective('덕트를 따라 도망쳐라', '초록 화살표를 따라가라. 번들거리는 오르막은 함정이다');
+  } else {
+    G.chase = 'none'; emergency(false); resetLamp(hallLamp);
+    player.pos.set(0, 0, -27.2); camera.rotation.set(0, 0, 0);
+    setObjective('홀 안쪽을 살펴라');
+  }
+}
+function win() {
+  G.chase = 'win'; sfx.win(); showMsg('살았다.', 2);
+  $('vignette').style.opacity = 0; if (chaseGain) chaseGain.gain.setTargetAtTime(0, AC.currentTime, .4);
+  setTimeout(() => {
+    controls.unlock();
+    showOverlay({ title: '탈출', sub: '챕터 1 클리어', body: '<p>차단벽 너머에서 긁는 소리가 한참 이어지다 멎었다. 그런데 어딘가에서, 누군가 또 태엽을 감고 있다.</p>', btn: '처음부터 다시', onClick: () => location.reload() });
+  }, 1400);
+}
+
+/* =============== 1인칭 장비 흔들림 =============== */
+function updateViewmodel(dt) {
+  vm.g.visible = G.hasLauncher && G.chase !== 'caught' && G.chase !== 'dead';
+  const spd = Math.hypot(player.vel.x, player.vel.z), b = player.bobT, amp = Math.min(1, spd / 4);
+  vmKick.L = Math.max(0, vmKick.L - dt * 5); vmKick.R = Math.max(0, vmKick.R - dt * 5);
+  const kick = Math.max(vmKick.L, vmKick.R);
+  vm.g.position.set(VM_BASE.x + Math.sin(b) * .014 * amp, VM_BASE.y + Math.abs(Math.cos(b)) * .012 * amp - player.crouchT * .015, VM_BASE.z + kick * .06);
+  vm.g.rotation.x = kick * .18;
+  for (const s of ['L', 'R']) { const r = vm.rings[s], ch = probes[s].charge > 0; r.emissive.set(ch ? 0xcfefff : PROBE_COLORS[s]); r.emissiveIntensity = ch ? 1.5 + Math.random() * 3 : 1.2; }
+  if (vmCamera.fov !== camera.fov) { vmCamera.fov = camera.fov; vmCamera.updateProjectionMatrix(); }
+}
+
+/* =============== 루프 =============== */
+const clock = new THREE.Clock();
+function frame() {
+  requestAnimationFrame(frame);
+  const dt = Math.min(clock.getDelta(), .05);
+  G.time += dt;
+  if (controls.isLocked) {
+    if (G.chase !== 'caught' && !G.noteOpen) updatePlayer(dt);
+    updateInteraction(); updateTriggers(); updateProbes(dt); updateChase(dt); updateDoors(dt); updateSpark(dt);
+    if (AC && genGain) genGain.gain.setTargetAtTime(G.power ? .09 / (1 + Math.hypot(player.pos.x - 10.8, player.pos.z + 19.5) * .25) : 0, AC.currentTime, .2);
+    G.ambT -= dt;
+    if (G.ambT <= 0) { G.ambT = rand(9, 20); if (G.chase === 'none') { const r = Math.random(); r < .35 ? sfx.musicbox() : r < .7 ? sfx.creak() : sfx.bang(.12); } }
+    if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) $('msg').style.opacity = 0; }
+  } else if (G.chase === 'caught') updateChase(dt);
+  updateLamps(dt, G.time);
+  updateViewmodel(dt);
+  renderer.clear(); renderer.render(scene, camera);
+  if (vm.g.visible) { renderer.clearDepth(); renderer.render(vmScene, vmCamera); }
+}
+camera.position.set(player.pos.x, EYE_STAND, player.pos.z);
+frame();
+
+addEventListener('resize', () => {
+  camera.aspect = vmCamera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix(); vmCamera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

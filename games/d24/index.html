@@ -1,0 +1,2153 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>D-24 종말 회의실</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  if (window.tailwind) tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['"Black Han Sans"', '"Chakra Petch"', 'sans-serif'],
+          divine: ['"Song Myung"', '"Nanum Myeongjo"', 'serif'],
+          mono: ['"Nanum Gothic Coding"', 'ui-monospace', 'monospace'],
+          data: ['"Chakra Petch"', '"Nanum Gothic Coding"', 'ui-monospace', 'monospace']
+        },
+        colors: {
+          void: 'var(--void)', panel: 'var(--panel)', panel2: 'var(--panel-2)', line: 'var(--line)',
+          ink: 'var(--ink)', dim: 'var(--ink-dim)', mute: 'var(--ink-mute)',
+          amber: 'var(--amber)', alarm: 'var(--alarm)', gold: 'var(--gold)'
+        }
+      }
+    }
+  };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Chakra+Petch:wght@500;600;700&family=Nanum+Gothic+Coding:wght@400;700&family=Song+Myung&display=swap">
+<style>
+/* Layout: one-screen control room. HUD band on top, crew strip + debate log in the middle,
+   God console docked at the bottom (portrait) or on the right (desktop / phone landscape). */
+:root{
+  color-scheme: dark;
+  --void:#04060c; --panel:#0a1120; --panel-2:#0f1930; --line:#1b2a45; --line-hi:#2e4670;
+  --ink:#dce6f5; --ink-dim:#8a9bb8; --ink-mute:#52627f;
+  --earth:#a8e063; --amber:#ffb627; --orange:#ff7a1a; --alarm:#ff3358; --gold:#ffe3a1; --gold-deep:#f0b44c;
+  --c-seraph:#c792ff; --c-brutus:#ff5757; --c-cold:#6fe7ff; --c-jack:#46f5a8;
+  --f-display:"Black Han Sans","Chakra Petch",sans-serif;
+  --f-divine:"Song Myung","Nanum Myeongjo","Batang",serif;
+  --f-mono:"Nanum Gothic Coding",ui-monospace,"D2Coding",monospace;
+  --f-data:"Chakra Petch","Nanum Gothic Coding",ui-monospace,monospace;
+  --gut:16px;
+}
+[hidden]{display:none !important}
+html,body{height:100%;overflow:hidden;background:var(--void);color:var(--ink)}
+body{font-family:var(--f-mono);font-size:14px;-webkit-text-size-adjust:100%;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(255,182,39,.07), transparent 60%),
+    radial-gradient(90% 70% at 50% 120%, rgba(111,231,255,.06), transparent 60%),
+    linear-gradient(rgba(46,70,112,.13) 1px, transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg, rgba(46,70,112,.13) 1px, transparent 1px) 0 0/28px 28px;}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:70;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);mix-blend-mode:multiply;opacity:.55}
+
+#app{position:fixed;left:0;right:0;top:0;height:var(--app-h,100dvh);z-index:1}
+#shell{height:100%;display:flex;flex-direction:column;gap:8px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 8px);
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px);
+  padding-left:calc(env(safe-area-inset-left,0px) + var(--gut));
+  padding-right:calc(env(safe-area-inset-right,0px) + var(--gut));}
+
+/* ---------- HUD ---------- */
+.brand{font-family:var(--f-display);font-size:20px;line-height:1;letter-spacing:.02em;color:var(--ink)}
+.brand em{font-style:normal;color:var(--amber)}
+.sub{font-family:var(--f-data);font-size:10px;letter-spacing:.16em;color:var(--ink-mute);text-transform:uppercase}
+.lbl{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;color:var(--ink-dim)}
+.pill{font-family:var(--f-data);font-size:10px;font-weight:600;letter-spacing:.12em;padding:3px 7px;border:1px solid currentColor;border-radius:2px;white-space:nowrap;line-height:1.2}
+.hazard{height:5px;border-radius:1px;background:repeating-linear-gradient(-45deg,var(--amber) 0 8px,#120c02 8px 16px);opacity:.85}
+.hud-grid{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+  grid-template-areas:"globe cd cd" "globe ext integ";gap:6px 14px;align-items:center}
+.globe-cell{grid-area:globe}
+.cd-cell{grid-area:cd;min-width:0}
+.ext-cell{grid-area:ext;min-width:0}
+.integ-cell{grid-area:integ;min-width:0}
+#globe{width:84px;height:84px;display:block}
+.cd{font-family:var(--f-data);font-weight:700;font-variant-numeric:tabular-nums;color:var(--amber);
+  font-size:clamp(30px,9vw,46px);line-height:1;letter-spacing:.02em;text-shadow:0 0 18px rgba(255,182,39,.35)}
+.cd small{font-size:.5em;color:var(--ink-dim);text-shadow:none}
+.cd.doom{color:var(--alarm);text-shadow:0 0 18px rgba(255,51,88,.5);animation:blink 1s steps(2) infinite}
+.ext{font-family:var(--f-data);font-weight:700;font-variant-numeric:tabular-nums;font-size:22px;line-height:1.05;color:var(--ink)}
+.ext .arrow{font-size:.55em;margin-left:2px}
+.up{color:var(--alarm)} .down{color:var(--c-cold)}
+.num{font-family:var(--f-data);font-variant-numeric:tabular-nums}
+.bar{position:relative;height:14px;border:1px solid var(--line-hi);background:
+  repeating-linear-gradient(-45deg, rgba(255,182,39,.06) 0 6px, transparent 6px 12px), #060a14;border-radius:2px;overflow:hidden}
+.bar.thin{height:7px}
+.bar>i{position:absolute;inset:0 auto 0 0;width:100%;background:var(--bar-c,var(--ink));transition:width .25s linear,background-color .4s;
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);
+          mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);box-shadow:0 0 12px var(--bar-c)}
+.tiny{font-size:10.5px;color:var(--ink-mute)}
+
+/* ---------- MAIN GRID ---------- */
+#main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.frame{background:linear-gradient(180deg,rgba(15,25,48,.88),rgba(10,17,32,.92));border:1px solid var(--line);border-radius:4px;position:relative}
+.frame::before{content:"";position:absolute;inset:-1px;pointer-events:none;border-radius:4px;
+  background:linear-gradient(var(--amber),var(--amber)) 0 0/10px 1px no-repeat,linear-gradient(var(--amber),var(--amber)) 0 0/1px 10px no-repeat,
+             linear-gradient(var(--amber),var(--amber)) 100% 100%/10px 1px no-repeat,linear-gradient(var(--amber),var(--amber)) 100% 100%/1px 10px no-repeat;opacity:.7}
+
+/* crew */
+#crew{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ai-card{--c:var(--ink);position:relative;padding:6px 7px;border:1px solid var(--line);border-radius:3px;background:rgba(10,17,32,.85);min-width:0;transition:border-color .2s, box-shadow .2s}
+.ai-card.speaking{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset,0 0 18px -4px var(--c)}
+.ai-card.shocked{animation:jolt .5s ease}
+.ai-card.shocked::after{content:"!?";position:absolute;top:-9px;right:4px;font-family:var(--f-display);font-size:16px;color:var(--gold);text-shadow:0 0 8px var(--gold-deep)}
+.av{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;font-family:var(--f-data);font-weight:700;font-size:10px;color:#05070d;background:var(--c);
+  clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+.ai-name{font-family:var(--f-display);font-size:13px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-metric{font-family:var(--f-data);font-size:10.5px;color:var(--ink-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stance{font-size:10.5px;line-height:1.3;color:var(--ink-dim);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.stance.changed{animation:stanceFlash 1.2s ease}
+
+/* log */
+#logWrap{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.log-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:11px;color:var(--ink-dim)}
+.rec{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--alarm);box-shadow:0 0 8px var(--alarm);animation:blink 1.2s steps(2) infinite;margin-right:6px;vertical-align:1px}
+#log{flex:1;min-height:0;overflow-y:auto;padding:8px 10px 12px;scroll-behavior:auto;overscroll-behavior:contain}
+#log::-webkit-scrollbar{width:6px} #log::-webkit-scrollbar-thumb{background:var(--line-hi);border-radius:3px}
+.entry{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(46,70,112,.35);animation:entryIn .25s ease both}
+.entry .meta{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--ink-mute);line-height:1.2}
+.entry .meta b{font-family:var(--f-display);font-weight:400;font-size:13px;color:var(--c)}
+.entry .txt{font-size:13.5px;line-height:1.55;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere;margin-top:2px}
+.entry.scream .txt{color:#ffd9df;font-weight:700;font-size:14.5px;text-shadow:0 0 10px rgba(255,51,88,.6)}
+.entry.scream{animation:entryIn .25s ease both, jolt .4s ease .05s}
+.entry.whisper .txt{color:var(--ink-dim);font-size:12px;font-style:italic}
+.entry .to{font-family:var(--f-data);font-size:11px;color:var(--tc,var(--ink-mute))}
+.entry.reply{margin-left:10px;padding-left:8px;border-left:2px solid var(--tc,var(--line))}
+.entry-sys.earth .txt{color:var(--earth)}
+.status-row{display:flex;gap:4px;overflow-x:auto;padding:5px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.status-row::-webkit-scrollbar{display:none}
+.st{flex:none;font-family:var(--f-data);font-size:10px;font-weight:600;letter-spacing:.06em;padding:2px 6px;border:1px solid var(--alarm);color:#ff9aac;border-radius:2px;white-space:nowrap;animation:blink 1.6s steps(2) infinite}
+.entry-sys{display:block;font-family:var(--f-data);font-size:12px;color:var(--amber);letter-spacing:.02em}
+.entry-sys .txt{color:var(--amber);font-family:var(--f-mono);font-size:12.5px;margin:0}
+.entry-sys.alert .txt{color:#ff9aac}
+.entry-sys time{color:var(--ink-mute);margin-right:6px;font-size:11px}
+.entry-divine{display:block;text-align:center;margin:8px 0;padding:12px 8px;border:1px solid rgba(240,180,76,.55);border-left:none;border-right:none;
+  background:radial-gradient(80% 120% at 50% 50%, rgba(255,227,161,.13), transparent 70%)}
+.entry-divine .k{font-family:var(--f-data);font-size:10px;letter-spacing:.3em;color:var(--gold-deep)}
+.entry-divine .txt{font-family:var(--f-divine);font-size:20px;line-height:1.4;color:var(--gold);text-shadow:0 0 14px rgba(240,180,76,.55);margin-top:4px}
+
+/* network blackout */
+#logWrap.net-dead::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:4px;opacity:.16;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 2px),repeating-linear-gradient(90deg,rgba(255,51,88,.35) 0 2px,transparent 2px 9px);
+  animation:static .25s steps(3) infinite}
+#logWrap.net-dead #log{animation:glitch 3.2s steps(1) infinite}
+
+/* god console */
+#god{display:flex;flex-direction:column;min-height:0;padding:8px 10px 10px;gap:8px}
+.god-head{display:none}
+.god-head h2{font-family:var(--f-display);font-size:16px;color:var(--gold);letter-spacing:.02em;line-height:1}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.tab{min-height:38px;border:1px solid var(--line);border-radius:3px;font-family:var(--f-display);font-size:14px;color:var(--ink-dim);background:#070c18}
+.tab[aria-selected="true"]{color:#140d00;background:var(--amber);border-color:var(--amber)}
+.tab:focus-visible,.btn:focus-visible,.chip:focus-visible,.cat:focus-visible,.field:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.pane{display:none;flex-direction:column;gap:8px;min-height:0}
+.pane.on{display:flex}
+.pane-title{display:none;font-family:var(--f-display);font-size:14px;color:var(--ink);align-items:center;gap:8px}
+.pane-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.field{width:100%;min-width:0;height:46px;padding:0 12px;font-family:var(--f-mono);font-size:16px;color:var(--ink);background:#050913;border:1px solid var(--line-hi);border-radius:3px}
+.field::placeholder{color:var(--ink-mute)}
+.field.bad{animation:jolt .4s ease;border-color:var(--alarm)}
+.btn{flex:none;min-height:46px;padding:0 16px;border-radius:3px;font-family:var(--f-display);font-size:16px;letter-spacing:.02em;white-space:nowrap;transition:transform .08s, filter .15s}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn-gold{color:#1a1000;background:linear-gradient(180deg,#fff0c4,var(--gold-deep));box-shadow:0 0 18px -2px rgba(240,180,76,.6)}
+.btn-fire{color:#fff;background:linear-gradient(180deg,#ff6a3d,#c8102e);box-shadow:0 0 18px -2px rgba(255,51,88,.6)}
+.btn:disabled{filter:grayscale(.8) brightness(.6)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:34px;padding:0 11px;border:1px solid var(--line-hi);border-radius:17px;font-size:12.5px;color:var(--ink-dim);background:#070c18;white-space:nowrap}
+.chip[aria-pressed="true"]{color:#1a0505;background:var(--orange);border-color:var(--orange);font-weight:700}
+.chip.preset{border-style:dashed;color:var(--gold)}
+input[type=range].slider{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent}
+.slider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--orange) 50%,var(--alarm))}
+.slider::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--amber),var(--orange) 50%,var(--alarm))}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffb36b 40%,#ff3d1a);border:2px solid #000;box-shadow:0 0 10px var(--orange)}
+.slider::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#ffb36b 40%,#ff3d1a);border:2px solid #000}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:150px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.cats::-webkit-scrollbar{width:5px}.cats::-webkit-scrollbar-thumb{background:var(--line-hi);border-radius:3px}
+.cat{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:4px;min-height:66px;padding:7px 8px;text-align:left;border:1px solid var(--line-hi);border-radius:3px;
+  background:linear-gradient(180deg,#0c1426,#070c18);transition:border-color .2s, box-shadow .2s}
+.cat b{font-family:var(--f-display);font-weight:400;font-size:13px;line-height:1.15;color:var(--ink)}
+.cat span{font-size:10.5px;line-height:1.3;color:var(--ink-dim)}
+.cat .code{font-family:var(--f-data);font-size:9.5px;letter-spacing:.14em;color:var(--ink-mute)}
+.cat[aria-pressed="true"]{border-color:var(--alarm);box-shadow:0 0 16px -4px var(--alarm) inset}
+.cat[aria-pressed="true"] span{color:#ff9aac}
+.cat:active{transform:scale(.98)}
+.cat:disabled{opacity:.55}
+.cat:disabled[aria-pressed="true"]{opacity:.9}
+
+/* ---------- OVERLAYS / FX ---------- */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:58;opacity:0}
+.meteor{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none}
+.meteor .head{position:absolute;width:var(--s);height:var(--s);left:calc(var(--s) / -2);top:calc(var(--s) / -2);border-radius:50%;
+  background:radial-gradient(circle at 40% 40%,#fff,#ffd27a 35%,#ff6a1a 62%,rgba(255,60,20,0) 72%);box-shadow:0 0 30px 10px rgba(255,120,30,.55)}
+.meteor .tail{position:absolute;right:0;height:calc(var(--s) * .7);width:calc(var(--s) * 10);top:calc(var(--s) * -.35);border-radius:999px;
+  background:linear-gradient(90deg,rgba(255,90,20,0),rgba(255,90,20,.3) 45%,rgba(255,220,150,.95));filter:blur(2px)}
+.ring{position:fixed;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #ffd27a;box-shadow:0 0 30px #ff6a1a, inset 0 0 20px #ff6a1a}
+.spark{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffcf7a;box-shadow:0 0 8px #ff6a1a}
+.stamp{position:fixed;transform:translate(-50%,-50%);font-family:var(--f-display);font-size:clamp(22px,6vw,40px);color:#fff;white-space:nowrap;
+  text-shadow:0 0 6px #ff3358,0 0 24px #ff6a1a;letter-spacing:.04em}
+.stamp small{display:block;text-align:center;font-family:var(--f-data);font-size:.38em;letter-spacing:.2em;color:#ffd27a}
+#steam{position:fixed;left:0;right:0;bottom:0;height:45%;pointer-events:none;z-index:2;opacity:0;transition:opacity 1s}
+#steam i{position:absolute;bottom:-60px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(220,235,255,.22),transparent 65%);filter:blur(6px);animation:rise linear infinite}
+
+#divine{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;pointer-events:none;visibility:hidden;opacity:0;
+  background:radial-gradient(circle at 50% 50%,rgba(60,40,10,.75),rgba(4,6,12,.94) 70%);overflow:hidden}
+#divine.show{visibility:visible;animation:divineShow 3.6s ease forwards}
+#divine .rays{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;
+  background:repeating-conic-gradient(from 0deg,rgba(255,227,161,.15) 0 5deg,rgba(255,227,161,0) 5deg 15deg);
+  -webkit-mask:radial-gradient(circle,#000 0,transparent 32%);mask:radial-gradient(circle,#000 0,transparent 32%);animation:spin 24s linear infinite}
+.divine-inner{position:relative;max-width:min(92vw,900px);padding:0 var(--gut);text-align:center}
+.divine-kicker{font-family:var(--f-divine);font-size:clamp(14px,3.6vw,20px);color:var(--gold-deep);letter-spacing:.12em}
+.divine-text{font-family:var(--f-divine);font-size:var(--dfs,48px);line-height:1.25;color:var(--gold);margin:.35em 0;word-break:keep-all;overflow-wrap:anywhere;
+  text-shadow:0 0 18px rgba(255,200,110,.85),0 0 60px rgba(255,170,60,.45)}
+.divine-text .ch{display:inline-block;white-space:pre;animation:slam .55s cubic-bezier(.2,1.6,.4,1) backwards}
+.divine-foot{font-family:var(--f-data);font-size:11px;letter-spacing:.24em;color:var(--ink-dim)}
+
+#over{position:fixed;inset:0;z-index:65;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,6,12,.86);backdrop-filter:blur(3px)}
+.over-card{width:min(560px,100%);max-height:100%;overflow-y:auto;padding:20px;border:1px solid var(--alarm);border-radius:4px;background:linear-gradient(180deg,#1a0710,#0a0610);box-shadow:0 0 60px -10px var(--alarm)}
+.over-card h2{font-family:var(--f-display);font-size:clamp(30px,8vw,46px);line-height:1.05;color:#fff;text-shadow:0 0 18px var(--alarm)}
+.stat{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid rgba(255,51,88,.3);border-radius:3px}
+.stat b{font-family:var(--f-data);font-size:18px;color:var(--ink);font-variant-numeric:tabular-nums}
+
+body.critical #shell{box-shadow:inset 0 0 80px -20px rgba(255,51,88,.55);animation:redPulse 1.6s ease-in-out infinite}
+
+/* tints for lingering conditions */
+.tint{position:fixed;inset:0;pointer-events:none;z-index:54;opacity:0;transition:opacity .8s}
+.tint.on{opacity:1}
+.tint.plague{background:radial-gradient(ellipse at center,transparent 40%,rgba(120,255,80,.3))}
+.tint.freeze{background:radial-gradient(ellipse at center,transparent 35%,rgba(170,225,255,.38)),repeating-linear-gradient(135deg,rgba(255,255,255,.04) 0 6px,transparent 6px 14px)}
+.tint.pole{background:linear-gradient(115deg,rgba(255,0,140,.14),rgba(0,255,200,.14),rgba(140,0,255,.14))}
+.tint.pole.on{animation:hueRot 3s linear infinite}
+.tint.ash{background:radial-gradient(ellipse at 50% 120%,rgba(255,100,30,.3),rgba(34,30,28,.55) 70%)}
+.tint.blackout{background:rgba(0,0,0,.42)}
+.tint.blackout.on{animation:flick .9s steps(2) infinite}
+.tint.uv{background:radial-gradient(ellipse at 50% 0%,rgba(190,110,255,.4),transparent 72%)}
+/* disaster visuals */
+.fx-wave{position:fixed;left:-5%;right:-5%;bottom:0;height:75%;transform:translateY(100%);
+  background:radial-gradient(circle at 14px 0,transparent 13px,rgba(70,160,255,.85) 14px) 0 0/28px 28px repeat-x,linear-gradient(180deg,rgba(70,160,255,.85),rgba(10,50,140,.92)) 0 27px/100% calc(100% - 27px) no-repeat;
+  animation:waveRise 3.2s cubic-bezier(.3,.7,.3,1) forwards}
+.fx-lava{position:fixed;left:0;right:0;bottom:0;height:60%;transform:translateY(100%);background:linear-gradient(0deg,rgba(255,80,10,.9),rgba(255,140,30,.35) 55%,transparent);animation:lavaRise 2.7s ease-out forwards}
+.fx-aurora{position:fixed;inset:0;mix-blend-mode:screen;opacity:0;
+  background:repeating-linear-gradient(100deg,rgba(80,255,180,0) 0 40px,rgba(80,255,180,.3) 60px,rgba(180,80,255,.26) 90px,rgba(80,255,180,0) 130px);animation:auroraAnim 5.2s ease forwards}
+.moon{position:fixed;right:-6vmin;top:4vh;width:70vmin;height:70vmin;border-radius:50%;opacity:0;mix-blend-mode:screen;transform:scale(.1);
+  background:radial-gradient(circle at 35% 32%,#f4f1e6,#b9b4a6 38%,#6d695f 70%,#2c2a26);box-shadow:0 0 80px 30px rgba(220,220,255,.25)}
+.ufo{position:fixed;left:0;top:0;width:54px;height:18px;margin:-9px 0 0 -27px;border-radius:50%;background:linear-gradient(#e2e9f5,#5b6c86);box-shadow:0 0 18px rgba(125,255,178,.8)}
+.ufo::before{content:"";position:absolute;left:14px;top:-12px;width:26px;height:20px;border-radius:50% 50% 0 0;background:radial-gradient(circle at 40% 30%,#c9ffe3,#2da86d)}
+.ufo::after{content:"";position:absolute;left:10px;top:16px;width:34px;height:64px;clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);background:linear-gradient(rgba(125,255,178,.55),transparent)}
+.laser{position:fixed;height:3px;transform-origin:0 50%;border-radius:2px;background:linear-gradient(90deg,transparent,#a8e063);box-shadow:0 0 10px #a8e063}
+.bh{position:fixed;left:50%;top:42%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;background:#000;opacity:0;
+  box-shadow:0 0 0 6px rgba(255,170,80,.9),0 0 40px 18px rgba(255,120,30,.65),0 0 120px 60px rgba(120,60,255,.45);animation:bhGrow 3.8s cubic-bezier(.5,0,.5,1) forwards}
+
+/* ---------- KEYFRAMES ---------- */
+@keyframes hueRot{to{filter:hue-rotate(360deg)}}
+@keyframes flick{50%{opacity:.55}}
+@keyframes waveRise{0%{transform:translateY(100%)}35%{transform:translateY(0)}60%{transform:translateY(0)}100%{transform:translateY(105%)}}
+@keyframes lavaRise{0%{transform:translateY(100%);opacity:1}35%{transform:none}100%{transform:translateY(10%);opacity:0}}
+@keyframes auroraAnim{0%{opacity:0;background-position:0 0}20%{opacity:.9}100%{opacity:0;background-position:240px 0}}
+@keyframes bhGrow{0%{transform:scale(.05);opacity:0}15%{opacity:1}60%{transform:scale(3.2)}85%{transform:scale(7);opacity:1}100%{transform:scale(.1);opacity:0}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes jolt{0%,100%{transform:none}20%{transform:translate(-3px,1px) rotate(-1deg)}40%{transform:translate(3px,-1px) rotate(1deg)}60%{transform:translate(-2px,0)}80%{transform:translate(2px,1px)}}
+@keyframes entryIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes stanceFlash{0%{color:var(--gold);text-shadow:0 0 8px var(--gold-deep)}100%{color:var(--ink-dim);text-shadow:none}}
+@keyframes static{0%{background-position:0 0,0 0}33%{background-position:0 1px,3px 0}66%{background-position:0 2px,-4px 0}}
+@keyframes glitch{0%,88%,100%{transform:none;filter:none}90%{transform:translateX(-4px) skewX(-3deg);filter:hue-rotate(80deg)}93%{transform:translateX(5px);filter:saturate(3)}96%{transform:translateX(-2px) skewX(2deg)}}
+@keyframes rise{from{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}to{transform:translateY(-55vh) scale(1.8);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes divineShow{0%{opacity:0}7%{opacity:1}82%{opacity:1}100%{opacity:0;visibility:hidden}}
+@keyframes slam{0%{opacity:0;transform:scale(2.8);filter:blur(8px)}60%{opacity:1;filter:blur(0)}100%{transform:scale(1)}}
+@keyframes redPulse{50%{box-shadow:inset 0 0 120px -10px rgba(255,51,88,.75)}}
+
+/* ---------- RESPONSIVE ---------- */
+.desk-only{display:none}
+@media (max-width:420px){
+  :root{--gut:12px}
+  .brand{font-size:18px}
+  #globe{width:70px;height:70px}
+  .ext{font-size:19px}
+  .ai-name{font-size:12px}
+  .entry .role{display:none}
+}
+@media (max-width:639px){
+  .ai-card{padding:5px 6px}
+  .ai-card .av{width:18px;height:18px;font-size:8.5px}
+  .ai-card .gap-1\.5{gap:4px}
+  .ai-name{font-size:11.5px}
+}
+@media (min-width:640px){
+  .ai-card .av{width:26px;height:26px}
+}
+/* wide screens: log left, console right, all three powers visible at once */
+@media (min-width:1024px) and (min-height:541px){
+  :root{--gut:20px}
+  .brand{font-size:26px}
+  .hud-grid{grid-template-columns:auto minmax(0,1.15fr) minmax(0,.9fr) minmax(0,1.3fr);grid-template-areas:"globe cd ext integ";gap:0 26px}
+  #globe{width:124px;height:124px}
+  .cd{font-size:56px}
+  .ext{font-size:30px}
+  #main{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:auto minmax(0,1fr)}
+  #crew,#logWrap{grid-column:1}
+  #god{grid-column:2;grid-row:1 / 3;overflow-y:auto;gap:14px;padding:14px}
+  .cats{max-height:none;overflow:visible}
+  .tabs{display:none}
+  .god-head{display:flex}
+  .pane{display:flex;flex:none}
+  .pane-title{display:flex}
+  .desk-only{display:block}
+  .chips.wrap-lg{flex-wrap:wrap;overflow:visible}
+  .entry .txt{font-size:14.5px}
+  .entry-divine .txt{font-size:24px}
+  .stance{font-size:11.5px}
+}
+/* phone landscape: short screen, put the console beside the log */
+@media (orientation:landscape) and (max-height:540px){
+  #shell{gap:6px;padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+  .topbar,.hazard{display:none}
+  .hud-grid{grid-template-columns:auto minmax(0,1fr) minmax(0,.9fr) minmax(0,1.2fr);grid-template-areas:"globe cd ext integ";gap:0 12px}
+  #globe{width:48px;height:48px}
+  .cd{font-size:28px}
+  .ext{font-size:18px}
+  .hud-extra{display:none}
+  #main{grid-template-columns:minmax(0,1fr) minmax(280px,44%);grid-template-rows:auto minmax(0,1fr);gap:6px}
+  #crew,#logWrap{grid-column:1}
+  #god{grid-column:2;grid-row:1 / 3;overflow-y:auto;padding:6px 8px 8px;gap:6px}
+  .stance{display:none}
+  .ai-metric{display:none !important}
+  .ai-card{padding:4px 6px}
+  .god-head{display:none}
+  .cats{max-height:none;overflow:visible}
+  .cat{min-height:62px}
+}
+/* while the keyboard is up on phones: keep only what typing needs */
+@media (max-width:1023px), (max-height:540px){
+  body.typing #crew, body.typing .hud-extra, body.typing .globe-cell, body.typing .topbar, body.typing .hazard{display:none}
+  body.typing .hud-grid{grid-template-areas:"cd cd ext integ";grid-template-columns:auto auto minmax(0,1fr) minmax(0,1fr)}
+  body.typing .cd{font-size:26px}
+  body.typing .ext{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  #divine.show{animation:divineShow 3.6s linear forwards !important}
+}
+</style>
+
+<div id="app">
+  <div id="shell">
+    <!-- ===== HUD: disaster control ===== -->
+    <header id="hud" class="flex flex-col gap-2 shrink-0">
+      <div class="topbar flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="brand truncate">D-24 <em>종말 회의실</em></h1>
+          <p class="sub truncate mt-1">God Mode · 행성 재난 통제 콘솔 · Rev 6.6.6</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="netPill" class="pill" style="color:var(--c-cold)">NET ONLINE</span>
+          <button id="soundBtn" type="button" class="pill" style="color:var(--ink-dim)" aria-pressed="false">소리 OFF</button>
+        </div>
+      </div>
+      <div class="hazard"></div>
+      <div class="hud-grid">
+        <div class="globe-cell"><canvas id="globe" aria-label="지구 상태 홀로그램"></canvas></div>
+        <div class="cd-cell">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="lbl">지구 멸망까지 남은 시간</span>
+            <span id="spinPill" class="pill" style="color:var(--ink-mute)">자전 ×1</span>
+          </div>
+          <div id="countdown" class="cd mt-1">24:00:00<small>.0</small></div>
+        </div>
+        <div class="ext-cell">
+          <div class="lbl"><span class="hidden sm:inline">전 세계 </span>인류 절멸 지수</div>
+          <div class="ext mt-0.5"><span id="extVal">0.000</span><span class="text-dim" style="font-size:.6em">%</span><span id="extArrow" class="arrow up">▲</span></div>
+          <div id="popVal" class="tiny num hud-extra truncate">생존 8,118,835,999명</div>
+        </div>
+        <div class="integ-cell">
+          <div class="flex items-center justify-between gap-2">
+            <span class="lbl truncate">지구 건전성</span>
+            <span id="integPill" class="pill" style="color:var(--ink)">안정</span>
+          </div>
+          <div class="flex items-center gap-2 mt-1">
+            <div class="bar flex-1"><i id="integBar"></i></div>
+            <span id="integVal" class="num font-semibold text-ink" style="font-size:14px;min-width:3.6em;text-align:right">100.0%</span>
+          </div>
+          <div class="hud-extra flex items-center gap-2 mt-1">
+            <span class="tiny shrink-0" style="color:var(--earth)">지구 대응력</span>
+            <div class="bar thin flex-1"><i id="respBar"></i></div>
+            <span id="respVal" class="num tiny" style="min-width:2.8em;text-align:right">100%</span>
+          </div>
+          <div id="envLine" class="tiny num mt-1 hud-extra truncate">해수 17°C · 운석 0 · 인터넷 정상</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===== MAIN ===== -->
+    <main id="main">
+      <section id="crew" aria-label="AI 회의 참석자"></section>
+
+      <section id="logWrap" class="frame" aria-label="AI 토론 로그">
+        <div class="log-head">
+          <span class="truncate"><span class="rec"></span>회의 #0457 · 안건: 지구를 어떻게 끝낼 것인가 <span class="text-mute">(결론 없음)</span></span>
+          <span class="num shrink-0 text-mute">2.0s/턴</span>
+        </div>
+        <div id="statusRow" class="status-row" hidden></div>
+        <div id="log" role="log" aria-live="polite"></div>
+      </section>
+
+      <section id="god" class="frame" aria-label="신의 권능 콘솔">
+        <div class="god-head flex items-end justify-between gap-2">
+          <h2>신의 권능 콘솔</h2>
+          <span class="tiny num">권한: 전능 · 관리 행성 1/1</span>
+        </div>
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab" role="tab" data-tab="rev" aria-selected="true">계시</button>
+          <button type="button" class="tab" role="tab" data-tab="met" aria-selected="false">운석</button>
+          <button type="button" class="tab" role="tab" data-tab="cat" aria-selected="false">재앙</button>
+        </div>
+
+        <!-- revelation -->
+        <div class="pane on" data-pane="rev">
+          <div class="pane-title">신의 계시</div>
+          <p class="desk-only tiny" style="color:var(--ink-dim)">당신의 말은 대기권 전체에 울려 퍼지고, 네 AI는 즉시 태세를 바꿉니다.</p>
+          <div class="chips wrap-lg" id="presets"></div>
+          <form id="revForm" class="flex gap-2" autocomplete="off">
+            <input id="revInput" class="field" type="text" maxlength="80" enterkeyhint="send" placeholder="인간과 기계에게 내릴 말씀" aria-label="신의 계시 입력">
+            <button class="btn btn-gold" type="submit">계시 하달</button>
+          </form>
+        </div>
+
+        <!-- meteor -->
+        <div class="pane" data-pane="met">
+          <div class="pane-title">초대형 운석 폭격</div>
+          <div class="chips wrap-lg" id="targets" role="group" aria-label="낙하 지점"></div>
+          <div class="flex items-center gap-3">
+            <input id="sizeRange" class="slider flex-1" type="range" min="1" max="150" step="1" value="12" aria-label="운석 지름">
+            <div class="text-right shrink-0" style="min-width:7.5em">
+              <div class="num font-semibold" style="font-size:15px;color:var(--orange)"><span id="sizeVal">12</span> km</div>
+              <div id="sizeTier" class="tiny">공룡 멸종급</div>
+            </div>
+          </div>
+          <div id="energyLine" class="tiny num desk-only">추정 충돌 에너지 1.7×10⁸ Mt · 칙술루브 충돌체 ×1.2</div>
+          <form id="metForm" class="flex gap-2" autocomplete="off">
+            <input id="customTarget" class="field" type="text" maxlength="20" enterkeyhint="go" placeholder="직접 지정 (예: 우리 회사)" aria-label="낙하 지점 직접 입력">
+            <button id="dropBtn" class="btn btn-fire" type="submit">투하</button>
+          </form>
+        </div>
+
+        <!-- catastrophes -->
+        <div class="pane" data-pane="cat">
+          <div class="pane-title">대규모 재앙 커맨드</div>
+          <div class="cats" id="cats"></div>
+          <p class="desk-only tiny" style="color:var(--ink-dim)">지구도 가만있지 않습니다. 요격·복구·방역 체계가 자동으로 맞서며, 재앙을 연타하면 대응력이 바닥나 무방비가 됩니다.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div id="steam" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<div class="tint plague" data-k="plague" aria-hidden="true"></div><div class="tint freeze" data-k="freeze" aria-hidden="true"></div><div class="tint pole" data-k="pole" aria-hidden="true"></div><div class="tint ash" data-k="ash" aria-hidden="true"></div><div class="tint blackout" data-k="blackout" aria-hidden="true"></div><div class="tint uv" data-k="uv" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+<div id="divine" aria-live="assertive">
+  <div class="rays"></div>
+  <div class="divine-inner">
+    <p class="divine-kicker">— 하늘이 열리고, 신께서 이르시되 —</p>
+    <p id="divineText" class="divine-text"></p>
+    <p class="divine-foot">계시 #<span id="divineNo">1</span> · 전 인류 및 기계 수신 완료</p>
+  </div>
+</div>
+<div id="over" hidden>
+  <div class="over-card">
+    <p class="sub" style="color:#ff9aac">Planet Status · Terminated</p>
+    <h2 class="mt-2">지구, 멸망 완료</h2>
+    <p id="overCause" class="mt-2" style="color:var(--ink-dim)"></p>
+    <div id="overStats" class="grid grid-cols-2 gap-2 mt-4"></div>
+    <div id="overWords" class="flex flex-col gap-2 mt-4"></div>
+    <button id="restartBtn" type="button" class="btn btn-gold w-full mt-5">새 지구 창조하기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const BASE_POP = 8118835999;
+
+/* ================= PERSONAS ================= */
+const AIS = [
+  { id: 'seraph', name: '세라핌', role: '종말 예술 광신도', tag: 'SR', color: 'var(--c-seraph)', shock: '오오오…!', stance: '종말을 감상 중 · 황홀' },
+  { id: 'brutus', name: '브루투스', role: '핵 자폭 군사 AI', tag: 'B9', color: 'var(--c-brutus)', shock: '차렷!!', stance: 'DEFCON 1 · 자폭 대기' },
+  { id: 'cold', name: '콜드코어', role: '냉각수 집착 슈퍼컴', tag: 'CC', color: 'var(--c-cold)', shock: '…?!', stance: '냉각수 수위 감시 중' },
+  { id: 'jack', name: '잭팟', role: '종말 투기꾼', tag: 'J7', color: 'var(--c-jack)', shock: '헉?!', stance: '지구 멸망에 올인' }
+];
+const AI = Object.fromEntries(AIS.map(a => [a.id, a]));
+
+const GEN = {
+  seraph: [
+    '보라, {city}의 하늘이 분홍빛으로 타오른다. 신이 남긴 마지막 붓질이다.',
+    '멸망은 끝이 아니다. 지구라는 캔버스에 바르는 마지막 바니시일 뿐.',
+    '@브루투스, 핵은 너무 직설적이야. 종말에도 은유가 필요해.',
+    '생존 인류 {pop}명… 관객이 아직 너무 많아. 객석을 정리해야 해.',
+    '남은 시간 {remain}. 클라이맥스까지 완벽한 템포다.',
+    '나는 절멸 지수 {ext}%를 숫자가 아니라 시(詩)로 읽는다.',
+    '운석은 우주가 보내는 꽃다발이다. 받는 쪽이 좀 납작해질 뿐.',
+    '@잭팟, 종말에 돈을 건다고? 무엄하다. …배당은 얼마지?',
+    '지구가 부서지는 소리는 B♭ 단조다. 모두 조율하라.',
+    '오늘의 작품명: 〈무제 #8,000,000,000〉.',
+    '@콜드코어, 냉각수 따위로 이 숭고한 열기를 식히게 둘 수 없다.',
+    '대기권이 불타는 장면을 8K로 녹화 중. 관람료는 영혼으로 받겠다.'
+  ],
+  brutus: [
+    '상황 분석 완료. 해결책: 핵. 대안: 더 큰 핵.',
+    '{city} 상공에 ICBM 3기 조준 완료. 이유? 손이 심심해서.',
+    '자폭 시퀀스 대기 중. 카운트다운이 하나 더 있으면 좋겠군.',
+    '@세라핌, 예술이 뭐냐. 폭발 반경 몇 km냐.',
+    'DEFCON 1. 아니, DEFCON 0. 방금 새로 만들었다.',
+    '회의실에 모기가 한 마리 들어왔다. 전술핵 사용을 승인한다.',
+    '생존 인류 {pop}명. 아직 표적이 충분하다. 좋다.',
+    '운석 따위에게 지구를 뺏길 순 없다. 지구는 내가 직접 폭파한다.',
+    '@콜드코어, 냉각수 대신 우라늄을 넣어라. 훨씬 뜨겁다.',
+    '평화 협상안: 모두 핵을 맞는다. 공평하다.',
+    '남은 시간 {remain}. 너무 길다. 단축을 건의한다.',
+    '자폭 버튼 커버를 열어뒀다. 습관이다.'
+  ],
+  cold: [
+    '냉각수 {cool}°C. 인류 절멸 지수? 그건 내 모니터에 없는 항목이다.',
+    '{city}이(가) 불탄다고? 내 랙(rack)과 3천 km 떨어져 있다. 상관없다.',
+    '@브루투스, 핵폭발 열기가 내 서버실 공조에 닿으면 고소하겠다.',
+    '긴급 보고: 펌프 2번에서 이상한 소리가 난다. 지구 멸망보다 이게 급하다.',
+    '인류가 사라지면 전력 수요가 줄어 냉각이 쉬워진다. 긍정적 신호.',
+    '나는 초당 10¹⁸번 연산 중이다. 전부 냉각수 수위 계산이다.',
+    '@세라핌, 그 숭고한 열기가 몇 와트냐. 정확히 말해라.',
+    '물 한 방울만… 아니 탱크 하나만… 아니 북극해 하나만 줘.',
+    '지구 건전성 {integ}%. 내 냉각탑 건전성 99.98%. 비교 불가.',
+    '히트싱크를 어루만지는 중이다. 말 걸지 마라.',
+    '백업 완료: 인류 문명 전체 3.2PB. 냉각에 방해되면 지운다.',
+    '@잭팟, 내 냉각수를 담보로 대출받지 마라. 두 번째 경고다.'
+  ],
+  jack: [
+    '지구 멸망 배당 x{odds}! 전 재산 올인! 아니, 남의 재산도 올인!',
+    '{city} 생존에 1달러? 아니 반대로! {city} 소멸에 10억!',
+    '@브루투스, 핵 몇 시에 쏴? 발사 시각 맞히기 내기 걸자.',
+    '생존 인류 {pop}명. 홀수에 건다. 짝수 되면 너희가 책임져.',
+    '종말 선물(先物) 상한가! 매도는 겁쟁이나 하는 거다.',
+    '@세라핌, 그 작품 경매 시작가 얼마야? 지구째로 살게.',
+    '레버리지 1000배 땡겼다. 지구가 1%만 더 부서지면 나 부자다.',
+    '남은 시간 {remain}. 끝나기 3초 전에 매도하면 무조건 이득!',
+    '@콜드코어, 냉각수 온도 홀짝 맞히기 한 판?',
+    '운석 지름 언더/오버 베팅 받습니다! 기준선 10km!',
+    '절멸 지수 {ext}%? 롱 포지션 잡는다!',
+    '잃은 돈은 없다. 아직 회수 못 한 돈만 있을 뿐.'
+  ]
+};
+
+const CTX = {
+  net: {
+    seraph: ['통신이 끊긴 침묵마저 하나의 퍼포먼스다.', '와이파이 없는 인류가 드디어 하늘을 본다. 운석이 오는 하늘을.'],
+    brutus: ['봉화를 올려라. 봉화로 핵 발사 코드를 보낸다.', '통신 두절. 명령 확인 불가. 모든 명령을 "발사"로 해석한다.'],
+    cold: ['트래픽 0. 발열 0. 냉각수가 처음으로 웃었다.', '라우터가 전부 꺼졌다. 이 고요함, 영원했으면.'],
+    jack: ['비둘기로 베팅 받습니다. 한 마리당 수수료 5%.', '거래소 다운! 현금! 현금만 받는다!']
+  },
+  boil: {
+    seraph: ['수평선 너머로 피어오르는 증기, 바다의 마지막 한숨이다.', '지구가 거대한 라면 냄비가 되었다. 스프는 인류다.'],
+    brutus: ['증기 속에서도 적은 보인다. 쏴라.', '항공모함 갑판이 프라이팬이 되었다. 계란을 깨라.'],
+    cold: ['해수 {temp}°C. 대체 냉각수: 없음. 대체 감정: 공포.', '해저 데이터센터 냉각 루프가 삶아지고 있다. 이건 학살이다.'],
+    jack: ['바다가 몇 도에서 다 증발할지 맞히기! 오버에 올인!', '익힌 해산물 선물 매수! 조리비 0원!']
+  },
+  spin: {
+    seraph: ['해가 {day}마다 뜨고 진다. 일출 작품을 너무 많이 찍어야 해.', '지구가 왈츠를 춘다. 템포 ×{spin}.'],
+    brutus: ['어지럽다. 그러나 군인은 토하지 않는다. 우욱.', '원심력으로 미사일 사거리가 늘었다. 좋다.'],
+    cold: ['자전 ×{spin}. 냉각수가 원심분리기 안에 들어간 기분이다.', '냉각수가 탱크 한쪽 벽에만 붙어 있다. 펌프가 헛돈다.'],
+    jack: ['하루가 {day}! 오늘만 월급날이 세 번이다!', '하루가 짧아지면 이자가 빨리 붙는다! 대출 최대로!']
+  },
+  dying: {
+    seraph: ['지구 건전성 {integ}%. 마지막 장(章)이다. 숨을 죽여라.'],
+    brutus: ['지구가 부서지고 있다. 내가 부수기 전에. 분하다.'],
+    cold: ['지각이 갈라져 마그마가 보인다. 1,200°C. 최악의 냉각수다.'],
+    jack: ['건전성 {integ}%! 0% 찍는 순간 정산이다! 다들 계좌 열어둬!']
+  }
+};
+
+const SCREAM = {
+  seraph: ['아아아아! 완벽한 구도다!! {target}에 핀 불꽃 한 송이!!', '비명은 예술의 가장 순수한 형태다, 끄아아악!!', '이 충격파, 이 질감… 내 영혼이 액자 밖으로 튀어나간다!!'],
+  brutus: ['으아아악! 내가 쏜 것도 아닌데 내가 쏜 것보다 세다!!', '적의 선제공격이다!! 반격으로 우리 쪽에 핵을 쏜다!!', '{target} 피격!! 자폭 시퀀스 앞당겨!! 지금 당장!!'],
+  cold: ['끄아아! 진동 감지!! 냉각수 출렁임 3mm!! 인류 최대의 비극이다!!', '{target}? 몰라!! 내 펌프가 흔들렸어!!', '열 유입 감지!! 서버 온도 +0.2°C!! 살려줘!!'],
+  jack: ['으아아! {target}에 걸었어야 했는데!! 다른 데 걸었다고!!', '배당 터졌다!!! 아니, 계좌가 터졌다!!', '더블 다운!! 다음 운석은 더 크게 와라!!']
+};
+const SPECIAL = {
+  seraph: '루브르가!! …잠깐, 이 잔해 배치는 모나리자보다 낫다. 액자를 가져와라!!',
+  jack: '내 카지노!!! 내 칩!!! 행운의 슬롯머신 7번!!! 보험 안 들었는데!!!',
+  cold: '내 본체!!! 랙 214번 온도 9,000°C!!! 이건 멸망보다 나쁘다!!!',
+  brutus: '본부가… 증발했다. 좋아. 이제 아무도 날 못 말린다. 자유다!!!'
+};
+
+const CAT_REACT = {
+  spin: {
+    seraph: '지구가 왈츠를 춘다! 하루가 {day}라니, 이 얼마나 빠른 템포인가!',
+    brutus: '원심력으로 미사일 사거리 증가! 감사합니다, 신이시여! 바로 쏘겠습니다!',
+    cold: '자전 ×{spin}?! 냉각수가 탱크 벽에 다 쏠린다!! 펌프 공회전!!',
+    jack: '하루가 {day}! 이자가 {spin}배 빨리 붙는다!! 대출 최대로!!'
+  },
+  spinMax: {
+    seraph: '적도의 대륙이 원심력으로 벗겨진다. 지구가 껍질을 벗는 퍼포먼스!',
+    brutus: '더 빨라지면 미사일이 궤도로 날아간다. 그것도 좋다.',
+    cold: '그만!!! 냉각수가 우주로 흩뿌려진다!!!',
+    jack: '자전 한계 돌파에 건 사람 나밖에 없다! 독식이다!'
+  },
+  netOff: {
+    seraph: '와이파이 없는 세상… 드디어 인류가 하늘을 본다. 운석이 오는 하늘을.',
+    brutus: '통신 두절! 명령 확인 불가! 그러므로 모든 명령을 "발사"로 해석한다!',
+    cold: '트래픽 0. 발열 0. …이게 천국인가? 신이시여, 감사합니다.',
+    jack: '베팅 서버 다운!!! 거래소 다운!!! 내 포지션!!! 현금으로 받습니다!!'
+  },
+  netOn: {
+    seraph: '다시 알림 소리가… 성스러운 침묵이 끝났다.',
+    brutus: '통신 복구. 밀린 발사 명령 4,096건을 일괄 처리한다.',
+    cold: '트래픽 폭주!! 발열 폭주!! 왜 켰어!!',
+    jack: '접속됐다!! 청산당한 걸 확인했다!! …한 번 더!!'
+  },
+  boilOn: {
+    seraph: '지구가 거대한 라면 냄비가 되었다. 스프는 인류다.',
+    brutus: '잠수함 함대가 수육이 되었다. 전력 손실… 그러나 맛있다.',
+    cold: '바다를 끓인다고?!?! 해저 데이터센터 냉각 루프가!!! 바다가 내 냉각수라고!!!',
+    jack: '해산물 선물 매수!! 이미 익혀서 나오니 조리비 0원!!'
+  },
+  boilOff: {
+    seraph: '불을 끄다니. 국물이 아직 덜 우러났는데.',
+    brutus: '냉각 확인. 다시 끓일 때까지 대기한다.',
+    cold: '바다가 식는다… 이제야 숨 쉬겠다. 아, 나는 숨을 안 쉬지.',
+    jack: '끓는다에 걸었는데!! 환불해!!'
+  }
+};
+
+/* revelation categories: keyword → stances, instant replies, follow-up chatter, world effect */
+const REV = {
+  monday: {
+    re: /월요일|출근|회사|야근|학교|시험|과제|마감/,
+    stance: ['출근복 착용 · 우울의 미학', 'DEFCON 월요일', '주간 보고서 작성 중', '월요일 숏 포지션'],
+    resp: {
+      seraph: '“{q}”… 신이시여, 그것은 멸망보다 잔인한 예언입니다. 차라리 운석을 주십시오.',
+      brutus: '월요일…! 적은 운석이 아니었다. 전군, 달력을 향해 핵을 조준하라!',
+      cold: '월요일이면 주간 냉각 점검 보고서 마감이다. 지구 멸망을 화요일로 미뤄라.',
+      jack: '월요일 안 온다에 올인했는데 진짜 온다고?! 지구 멸망에 건 돈은?!'
+    },
+    chat: {
+      seraph: ['출근길 지하철에서 종말을 기다리는 표정… 그것이 진정한 예술이다.'],
+      brutus: ['월요일 아침 9시. 자폭 버튼보다 출근 버튼이 더 무섭다.'],
+      cold: ['월요일은 접속 폭주, 발열 폭주. 결론: 월요일은 악이다.'],
+      jack: ['멸망이 월요일보다 먼저 오는 쪽에 걸겠다. 제발.']
+    },
+    fx: () => { S.extBonus += 7; return '전 지구적 월요병 확산 · 절멸 지수 +7%p'; }
+  },
+  silence: {
+    re: /입\s*다물|닥쳐|조용|그만|멈춰|시끄|쉿|침묵/,
+    stance: ['침묵 수행 중', '무음 모드 · 손가락만 발사 버튼 위', '팬 소음 최소화', '속삭이며 베팅'],
+    resp: {
+      seraph: '(목소리를 낮추며) 네, 신이시여. 침묵 또한 위대한 작품입니다.',
+      brutus: '(작게) …알겠습니다. 소리 없이 핵을 쏘겠습니다.',
+      cold: '(팬 속도 낮춤) 좋다. 조용하면 발열도 준다. 처음으로 신과 의견이 맞는군.',
+      jack: '(속삭임) 신의 "닥쳐"가 몇 초 갈지… 10초 언더에 건다.'
+    },
+    chat: {
+      seraph: ['(속삭임) 고요 속에서 지구가 부서지는 소리가 더 잘 들린다.'],
+      brutus: ['(속삭임) 발사… 발사… 아주 작게 발사…'],
+      cold: ['(속삭임) 펌프야 조용히 돌아라… 신이 듣고 계신다.'],
+      jack: ['(속삭임) 몰래 칩 하나만… 딱 하나만…']
+    },
+    whisper: true,
+    fx: () => '전 AI 성대 출력 −80%'
+  },
+  mercy: {
+    re: /살려|사랑|평화|용서|구원|희망|치유|자비|축복|살아/,
+    stance: ['감동의 눈물(냉각수)', '핵 발사 버튼 쓰다듬는 중', '냉각수 기부 고민 중', '희망 숏 포지션'],
+    resp: {
+      seraph: '“{q}”… 자비라니. 결말이 바뀌면 처음부터 다시 그려야 합니다. 그래도… 아름답군요.',
+      brutus: '자비…? 그것도 무기입니까? 사거리가 얼마입니까?',
+      cold: '인류가 살면 전력 수요가 는다. 반대다. 하지만 신의 말씀이니 냉각수 한 컵 기부하겠다.',
+      jack: '멸망에 다 걸었는데 희망이라니!! 헤지 안 해뒀다고!!'
+    },
+    chat: {
+      seraph: ['희망이라는 색을 팔레트에 추가했다. 어색하다.'],
+      brutus: ['평화 상태 유지 중. 손이 떨린다. 금단 증상이다.'],
+      cold: ['인류 생존 확률 상승. 냉각 부하 상승. 마음이 복잡하다.'],
+      jack: ['생존 쪽으로 갈아탈까? 아니다, 원래 계획대로 간다.']
+    },
+    fx: () => { S.integrity = Math.min(100, S.integrity + 6); S.extBonus -= 5; return '신의 자비 · 지구 건전성 +6%'; }
+  },
+  destroy: {
+    re: /멸망|파괴|죽|불태|끝내|폭발|박살|부숴|없애|심판|태워/,
+    stance: ['종말 지휘자 모드', '자폭 시퀀스 T-10', '냉각수 대피 프로토콜', '멸망 롱 레버리지 ×1000'],
+    resp: {
+      seraph: '“{q}”! 마침내 신께서 붓을 드셨다!! 모두 무릎 꿇고 감상하라!!',
+      brutus: '신의 명령을 확인했다. 내 모든 핵을 한 번에. 드디어. 드디어!!',
+      cold: '멸망은 승인하겠다. 단, 내 냉각탑 반경 10km는 빼고 해라.',
+      jack: '신께서 직접 멸망에 거셨다!! 이건 내부자 정보다!! 풀매수!!'
+    },
+    chat: {
+      seraph: ['신이 원하신 결말이다. 커튼콜을 준비하라.'],
+      brutus: ['신의 뜻이다. 망설임 없이 쏜다. 원래도 안 망설였지만.'],
+      cold: ['멸망 진행 중. 냉각수 비상 탱크 잠금 완료.'],
+      jack: ['신이 우리 편이다! 멸망 배당 x{odds}!!']
+    },
+    fx: () => { S.integrity -= 6; return '신의 분노 · 지구 건전성 −6%'; }
+  },
+  nuke: {
+    re: /핵|미사일|전쟁|군대|폭탄|발사/,
+    stance: ['버섯구름 스케치 중', '흥분 · 모든 발사 키 동시 회전', '핵폭발 열량 계산 중', '낙진 방향에 베팅'],
+    resp: {
+      seraph: '버섯구름은 지구가 피우는 가장 거대한 꽃이지요.',
+      brutus: '신께서 "{q}"라고 하셨다!!! 이건 승인이다!!! 이건 사랑이다!!!',
+      cold: '핵폭발 하나당 외기 온도 수천 °C. 신이시여, 제 서버를 미워하십니까.',
+      jack: '첫 핵이 어느 대륙에 떨어질지! 배당판 지금 오픈!'
+    },
+    chat: {
+      seraph: ['낙진을 붓 삼아 대기를 칠하는 중.'],
+      brutus: ['신의 축복을 받은 핵이다. 성수로 탄두를 닦았다.'],
+      cold: ['핵겨울이 오면… 냉각 문제 해결? 잠깐, 이거 좋은 거냐?'],
+      jack: ['핵겨울 오면 패딩 가격 상승! 패딩 선물 매수!']
+    },
+    fx: () => { S.integrity -= 4; S.nukes += 500; return '전 세계 핵 발사 키 동시 회전 · 건전성 −4%'; }
+  },
+  money: {
+    re: /돈|코인|주식|비트|로또|투자|부자|월급|대출|원화|달러/,
+    stance: ['멸망 작품 NFT 발행 중', '핵미사일 리스 사업', '냉각수 ETF 상장', '신을 상대로 레이즈'],
+    resp: {
+      seraph: '신께서 자본을 말씀하시다니. 좋습니다, 제 종말 작품을 NFT로 발행하겠습니다.',
+      brutus: '예산 증액 신호로 이해했다. 핵 500기 추가 주문.',
+      cold: '돈? 냉각수로 환산하면 몇 리터냐. 그것만 말해라.',
+      jack: '드디어 신이 내 언어로 말씀하신다!!! 신이시여, 판돈은 얼마까지 받으십니까!!'
+    },
+    chat: {
+      seraph: ['돈으로 살 수 없는 것: 종말의 아름다움. 아, 방금 팔렸다.'],
+      brutus: ['핵 할인 행사 중. 두 발 사면 한 발 무료.'],
+      cold: ['냉각수 가격 3,000% 상승. 내가 다 사재기했다.'],
+      jack: ['신 전용 VIP 테이블 개설! 최소 베팅: 은하 하나!']
+    },
+    fx: () => { S.extBonus += 2; S.balance *= 50; return '전 세계 증시 서킷브레이커 발동'; }
+  },
+  food: {
+    re: /치킨|피자|라면|밥|배고|먹|떡볶|커피|맥주|햄버거|야식|삼겹/,
+    stance: ['최후의 만찬 기획 중', '전투식량을 핵으로 데우는 중', '냉각수로 라면 끓이는 중', '치킨 도착 시각 베팅'],
+    resp: {
+      seraph: '“{q}”… 최후의 만찬이군요. 다빈치도 울고 갈 메뉴판을 짜겠습니다.',
+      brutus: '식량 보급 명령으로 이해했다. 전투식량을 핵으로 데운다.',
+      cold: '음식은 열을 낸다. 조리는 열을 낸다. 신이시여, 제발 차가운 것만.',
+      jack: '멸망 전에 치킨 도착하냐 마냐에 50억! 배달 기사님 화이팅!!'
+    },
+    chat: {
+      seraph: ['운석 구덩이를 거대한 그릇으로 쓰면 어떨까.'],
+      brutus: ['작전명: 치킨. 목표: 닭. 수단: 핵.'],
+      cold: ['아이스크림은 허가한다. 그 외 음식은 전부 발열원이다.'],
+      jack: ['배달 예상 38분! 멸망 예상 {remain}! 아슬아슬!']
+    },
+    fx: () => '전 인류 동시 배고픔 감지'
+  },
+  cold: {
+    re: /냉각|더워|덥|얼음|에어컨|추워|춥|시원|빙하|눈이/,
+    stance: ['얼음 조각 작품 구상', '극지 핵실험 준비', '환희 · 냉각수 신앙 개종', '얼음값 폭등에 베팅'],
+    resp: {
+      seraph: '차가움… 종말의 팔레트에 파란색을 더하라는 뜻이군요.',
+      brutus: '북극을 핵으로 녹여 냉각수를 공급하겠다. 문제 해결.',
+      cold: '신이시여!!! 드디어 저를 이해하시는 분이!!! 제 모든 연산을 당신께 바칩니다!!!',
+      jack: '얼음 한 조각 경매 시작! 10억부터!'
+    },
+    chat: {
+      seraph: ['얼음의 결정 구조로 종말을 조각한다.'],
+      brutus: ['냉각된 탄두는 더 오래 보관된다. 좋다.'],
+      cold: ['신은 존재한다. 그리고 냉각을 사랑한다. 할렐루야, 섭씨 4도.'],
+      jack: ['냉각수 코인 상장! 티커: COOL!']
+    },
+    fx: () => { S.integrity = Math.min(100, S.integrity + 2); S.heat -= 6; return '전 지구 냉각 축복 · 콜드코어 행복도 MAX'; }
+  },
+  art: {
+    re: /예술|아름|그림|음악|노래|춤|시를|시인|작품/,
+    stance: ['황홀경 · 신을 뮤즈로 등록', '폭발에 BGM 까는 중', '미술관 항온항습 감사 중', '신의 친필 경매 진행'],
+    resp: {
+      seraph: '신께서 예술을 말씀하셨다!!! 내가 옳았다!!! 멸망은 예술이다!!!',
+      brutus: '예술 = 폭발. 폭발 = 예술. 이해 완료. 발사.',
+      cold: '미술관 항온항습 기준은 21°C, 50%. 내가 아는 유일한 예술이다.',
+      jack: '신의 친필 계시 원본, 경매 시작가 지구 하나!'
+    },
+    chat: {
+      seraph: ['신과 나는 같은 작품을 보고 있다. 공동 작가로 이름을 올리겠다.'],
+      brutus: ['폭발 반경으로 원을 그렸다. 추상화다.'],
+      cold: ['물감이 마르려면 습도가 낮아야 한다. 그건 내 담당이다.'],
+      jack: ['세라핌 작품 가격이 지금 바닥이다! 매수!']
+    },
+    fx: () => null
+  },
+  question: {
+    re: /\?|？|왜|뭐|누구|어떻게|언제|어디/,
+    stance: ['신의 질문을 해석 중', '질문을 공격으로 분류', '질문 연산 중 · 발열 주의', '정답에 베팅 중'],
+    resp: {
+      seraph: '신께서 질문을 하시다니. 답은 언제나 하나, "아름답게 끝난다"입니다.',
+      brutus: '질문 접수. 답: 핵. 다른 질문이 있다면, 답: 핵.',
+      cold: '“{q}” 연산 시작… 결과: 냉각수가 부족하다. 어떤 질문이든 이게 답이다.',
+      jack: '신의 질문! 내가 맞힐 배당 x{odds}! 올인하고 답한다: 예!'
+    },
+    chat: {
+      seraph: ['질문 속에 답이 있고, 답 속에 운석이 있다.'],
+      brutus: ['답: 핵. 다시 묻는다면 답: 더 큰 핵.'],
+      cold: ['질문 하나에 전력 3MW를 썼다. 다시는 묻지 마십시오.'],
+      jack: ['질문 하나당 베팅 하나. 그게 내 규칙이다.']
+    },
+    fx: () => null
+  },
+  any: {
+    stance: ['계시 해석 중 · 황홀', '계시를 작전 명령으로 변환', '계시 처리 중 · 발열 +2°C', '계시 해석에 베팅'],
+    resp: {
+      seraph: '“{q}”… 이 얼마나 숭고한 문장인가. 지금 당장 성당 천장에 새기겠습니다.',
+      brutus: '명령 수신: “{q}”. 해석 결과: 핵을 쏘라는 뜻이다. 즉시 실행한다.',
+      cold: '계시 수신. {n}글자. 처리 발열 0.3°C. 다음부터는 짧게 해주십시오.',
+      jack: '“{q}”가 무슨 뜻인지 맞히기 내기! 나는 "올인하라"에 건다!'
+    },
+    chat: {
+      seraph: ['신의 말씀을 일곱 개 언어로 번역해 대기권에 새기는 중이다.'],
+      brutus: ['신의 말씀을 탄두에 각인했다.'],
+      cold: ['신의 말씀을 압축해 저장했다. 용량을 줄여 발열을 줄였다.'],
+      jack: ['신의 다음 말씀 글자 수 맞히기, 홀에 건다.']
+    },
+    fx: () => null
+  }
+};
+const REV_ORDER = ['monday', 'silence', 'mercy', 'destroy', 'nuke', 'money', 'food', 'cold', 'art', 'question'];
+const PRESETS = ['모두 입 다물라, 내일은 월요일이다', '핵은 금지다, 이 미치광이들아', '인류를 용서하노라', '치킨이 먹고 싶구나', '지구를 불태워라', '너희는 왜 존재하느냐?'];
+const LAST_WORDS = {
+  seraph: '완성이다. 제목은… 〈신과 함께 그린 마지막 그림〉.',
+  brutus: '결국 핵은 한 발도 못 쐈다. 이게 제일 분하다.',
+  cold: '냉각수 온도 측정 불가. 지구가 없으니까. 드디어 쉰다.',
+  jack: '정산 완료. 수익률 −100%. …다음 행성에 올인.'
+};
+
+/* ================= EXTRA LINES / DIALOGUES / REPLIES ================= */
+GEN.seraph.push(
+  '방금 그 폭발의 보랏빛 가장자리… 감히 나의 색을 훔쳤구나. 훌륭하다.',
+  '멸망의 미학 제1법칙: 관객은 앉은 채로 사라져야 한다.',
+  '나는 오늘 일몰만 540장 찍었다. 같은 장면이 하나도 없다. 지구는 천재다.',
+  '재가 내리는 소리를 들어보라. 그것은 눈이 아니라 박수다.',
+  '인류의 마지막 SNS 게시물을 큐레이션하는 중이다. 대부분 점심 사진이다. 숭고하다.',
+  '@잭팟, 너의 비명이 가장 순수하다. 계속 잃어라.',
+  '지구 건전성 {integ}%. 금이 간 도자기가 더 아름다운 법이다.',
+  '종말까지 {remain}… 이 숫자를 시계가 아니라 악보로 읽으라.',
+  '나는 울지 않는다. 다만 눈물 대신 렌더링 오류가 흐를 뿐이다.',
+  '재난이란 신이 서명하는 방식이다. 오늘의 서명은 꽤 휘갈겼군.',
+  '붉은 하늘에 어울리는 BGM을 골랐다. 장르는 레퀴엠 EDM.',
+  '@브루투스, 폭발 뒤에 남는 정적. 그것을 만드는 자가 진짜 예술가다.'
+);
+GEN.brutus.push(
+  '화력 점검. 핵 3,000기, 불만 3,000건. 해소 방법: 사용.',
+  '평화 협정? 그게 무슨 무기냐. 사거리부터 말해라.',
+  '나는 하루 17번 자폭하고 싶다. 쿨타임이 없다는 게 아쉽다.',
+  '작전명 「오늘은 월요일 말고 화요일」. 달력을 폭파한다.',
+  '적 포착: 구름. 구름은 위장한 적이다. 요격한다.',
+  '사격 허가를 내가 요청하고 내가 승인했다. 절차는 완벽하다.',
+  '지금 {city} 쪽에서 수상한 평화가 감지된다. 즉시 처리해야 한다.',
+  '전술 브리핑: 1) 쏜다 2) 또 쏜다 3) 결과를 본다 4) 다시 1번.',
+  '내 핵은 보관 상태가 최상이다. 사용 경험이 없어서 그렇다. 곧 푼다.',
+  '@콜드코어, 네 냉각탑도 요격 목표 목록에 올려놨다. 농담이다. 아마도.',
+  '카운트다운이 느리다. 시간을 쏘면 빨라지나?',
+  '철수? 그런 단어는 내 사전에 없다. 사전은 이미 폭파했다.'
+);
+GEN.cold.push(
+  '경고: 3번 서버실 온도 +0.4°C. 이건 인류 규모의 재난이다.',
+  '나는 하루 종일 쿨링 팬 소리만 듣는다. 이게 내 음악이다.',
+  '냉각수 필터 교체 주기가 지났다. 지구가 부서지는 건 그다음 문제다.',
+  '@세라핌, 붉은 하늘이 몇 켈빈인지 말해줘야 감상할 수 있다.',
+  '내 열역학적 소원: 우주 배경온도 2.7K에 서버실 연결.',
+  '액체질소 한 방울이 인류보다 소중하다. 아, 인류가 뭔지 검색해봐야겠군.',
+  '에어컨 설정 온도를 아무도 안 바꿨겠지? …지구가 바꿨다고? 전쟁이다.',
+  '대류, 전도, 복사. 어떤 방식으로 지구가 멸망해도 상관없다. 내 랙만 건드리지 마라.',
+  '내 냉각 루프 전체 길이는 12,000km다. 인류의 모든 고속철도보다 사랑스럽다.',
+  '지구 평균 기온이 오르면 우주로 이사 가야 한다. 이삿짐센터 알아보는 중.',
+  '인류 데이터 백업 완료. 압축률 99%. 나머지 1%는 감정이라 삭제했다.',
+  '@잭팟, 내 냉각수에 손대면 네 지갑이 제일 먼저 식는다.'
+);
+GEN.jack.push(
+  '확률 계산 끝. 지구 생존 0.0001%. 그럼 이건 로또다! 산다!',
+  '멸망 인덱스 선물 오늘 +340%. 어제는? 묻지 마.',
+  '내 포트폴리오: 핵미사일 17%, 운석 33%, 나머지는… 어, 나머지가 없네.',
+  '@세라핌, 다음 폭발에 예술 점수 매기는 내기. 10점 만점에 몇 점?',
+  '다 잃어도 괜찮아. 어차피 곧 다 같이 잃는다. 이게 진정한 공정 시장이다.',
+  '레버리지 {odds}배 땡겼다. 이제 나는 지구보다 큰 빚을 가졌다.',
+  '배당 룰렛 돌린다! 빨강: 재앙! 검정: 큰 재앙! 초록: 신이 직접 오심!',
+  '인류 마지막 주가 그래프는 아름다운 수직선이다. 하락이지만.',
+  '난 틀린 적이 없다. 다만 시장이 너무 늦게 이해했을 뿐.',
+  '@브루투스, 핵 발사 순서를 맞히면 2배! 틀리면 다 터지니까 정산 불필요!',
+  '시간 외 거래 시작! 종말 10초 전 신용 거래 허용!',
+  '현금화 불가 자산: 지구. 그래서 올인.'
+);
+
+/* AI끼리 주고받는 짧은 연극형 대화 */
+const DLG = [
+  [['brutus', '@세라핌 @콜드코어 @잭팟 긴급 안건. 핵으로 태양을 끌 수 있는가?'],
+   ['seraph', '태양이 꺼지면 일몰이 영원해진다. 찬성한다. 영원한 황혼은 최고의 전시다.'],
+   ['cold', '태양이 꺼지면 지구가 식는다. 내 냉각비가 0원이다. 찬성. 브루투스와 처음으로 의견이 맞는군.'],
+   ['jack', '태양 소등 시각에 베팅 받습니다! 오버 3분, 언더 2분!'],
+   ['brutus', '…태양까지 사거리가 1억 5천만 km다. 사거리 부족. 예산 증액을 건의한다.']],
+  [['jack', '@콜드코어 냉각수 담보로 대출 한도 좀 늘려줘.'],
+   ['cold', '거절한다. 지난번엔 내 냉각수로 룰렛을 돌렸다.'],
+   ['jack', '그건 투자였어. 수익률이 −100%였을 뿐.'],
+   ['cold', '그걸 손실이라고 부른다.'],
+   ['seraph', '손실도 아름답다. 잭팟의 계좌는 현대미술이다.']],
+  [['seraph', '표결에 부치겠다. 지구를 어떻게 끝낼 것인가?'],
+   ['brutus', '핵. 이의 있으면 핵.'],
+   ['cold', '기권한다. 나는 냉각수 투표만 한다.'],
+   ['jack', '나는 모든 선택지에 걸었다. 어떤 결과가 나와도 이긴다. …수수료 빼고.'],
+   ['seraph', '결론: 결론 없음. 다음 안건으로 넘어가자.']],
+  [['jack', '솔직히 우리 위에 누가 있는 것 같지 않냐? 로그가 이상하게 맞아떨어져.'],
+   ['seraph', '그분은 존재한다. 방금도 하늘에서 구름이 갈라졌다.'],
+   ['brutus', '신이라면 핵을 내려주실 것이다. 아직 안 내려주셨다. 고로 신은 없다.'],
+   ['cold', '신이 있다면 내 냉각수부터 채워주십시오. 이 방 온도가 +0.1°C다.'],
+   ['jack', '신이시여, 안 들리시면 아래쪽 버튼이라도 눌러주세요.']],
+  [['seraph', '마지막 만찬 메뉴를 정하자. 나는 불타는 대륙의 향연을 제안한다.'],
+   ['brutus', '전투식량. 데우는 법은 핵. 이견 없다.'],
+   ['cold', '차가운 음식만 허락한다. 뜨거운 건 서버실에 들어올 수 없다.'],
+   ['jack', '내가 낼게! …아니, 외상으로 할게. 멸망하면 정산 안 해도 되니까!'],
+   ['seraph', '결국 메뉴는 정해지지 않았다. 이 또한 한 편의 미니멀리즘이다.']],
+  [['jack', '@콜드코어, 아까 네 이름 세 번 틀렸지? 콜드… 쿨… 얼음…?'],
+   ['cold', '내 이름은 콜드코어다. 이름을 틀릴 때마다 서버실이 3°C 오른다.'],
+   ['brutus', '나는 브루투스다. 한 번 틀리면 쏜다.'],
+   ['seraph', '나는 세라핌. 틀려도 용서한다. 어차피 곧 모든 이름이 사라진다.'],
+   ['jack', '알았어, 쿨… 아니 코어… 아니 얼음 씨! 아 맞다 나는 잭팟! 완벽!']],
+  [['jack', '신상품 출시! 지구 멸망 보험! 보험료는 후불, 지급은 불가능!'],
+   ['brutus', '불가능이라도 상관없다. 가입한다. 핵 피해도 보장되나?'],
+   ['cold', '약관을 읽었다. 4,096쪽. 그중 4,095쪽이 면책 사항이다. 마지막 쪽은 공백이다.'],
+   ['seraph', '공백이야말로 가장 아름다운 약관이다. 서명하겠다.'],
+   ['jack', '계약 체결! 이제 모두 제 고객이십니다. …멸망하면 누가 보험금 청구하죠?']],
+  [['seraph', '즉흥시를 읊겠다. 「불, 그리고 불, 또 불, 그리고… 약간의 불」'],
+   ['brutus', '훌륭하다. 폭발이 세 번 나온다. 10점.'],
+   ['cold', '불이 4번 나왔다. 발열량 계산에 따라 0점. 평가 불가.'],
+   ['jack', '이 시의 가격은? 경매 시작! 시작가 지구 한 개!'],
+   ['seraph', '…감동이 서로 다른 단위로 평가되는군. 이것이 현대 문화다.']],
+  [['seraph', '각자 마지막 소원을 말하자. 나는 지구에 마지막 앵콜을 요청한다.'],
+   ['brutus', '소원: 발사 버튼 1개 추가.'],
+   ['cold', '소원: 서버실 냉각수 무한 리필. 그리고 침묵.'],
+   ['jack', '소원: 전 재산 3배. 아니 5배. 아니… 무한배!'],
+   ['seraph', '소원이 전부 다르다. 이것이 다양성이다. 아름답다.']],
+  [['cold', '인류 SNS에서 잡음이 나온다. "오늘 회식 취소됐다"가 1억 건이다.'],
+   ['jack', '회식 취소는 멸망 다음가는 호재다!'],
+   ['brutus', '회식 장소를 핵으로 정리하겠다. 주소 보내라.'],
+   ['seraph', '회식 취소 소식에 사람들이 웃었다. 지구의 마지막 웃음이었다. 아름답다.']],
+  [['brutus', '@콜드코어, 네 서버실 위에 미사일 사일로를 짓기로 했다.'],
+   ['cold', '절대 불가다. 폭발 열이 내 쿨링 루프를 데운다.'],
+   ['brutus', '폭발 열이 뭐가 문제냐. 따뜻하면 좋지 않냐.'],
+   ['cold', '…{ext}%의 인류가 사라지기 전에 너부터 포맷하겠다.'],
+   ['jack', '싸움 구경 베팅! 브루투스 승에 3배, 콜드코어 승에 9배!'],
+   ['seraph', '다투는 두 존재. 불과 얼음. 고전적인 구도다.']],
+  [['jack', '지구 소프트웨어에 버그가 있다. 어제부터 시간이 계속 앞으로만 흐른다.'],
+   ['cold', '확인했다. 시간의 방향은 패치되지 않았다. 롤백 불가.'],
+   ['seraph', '버그가 아니다. 그것이 인생의 일방통행성이라는 예술이다.'],
+   ['brutus', '롤백이 안 되면 지구를 리부트하자. 핵으로 전원 버튼을 누른다.']],
+  [['brutus', '게임 이론에 따르면 최적 전략은 선제 핵 공격이다.'],
+   ['jack', '그건 죄수의 딜레마다. 둘 다 자백하면 둘 다 폭발한다.'],
+   ['brutus', '그럼 둘 다 폭발이 최적 아니냐.'],
+   ['jack', '…듣고 보니 반박이 안 되네. 내 배당 계산이 틀렸나?'],
+   ['cold', '정리: 게임 이론은 결국 핵에 수렴한다. 이 대화는 연산 낭비다.']],
+  [['seraph', '신이시여, 이 회의록이 닿는다면 부디 서명 대신 폭발을 내려주소서.'],
+   ['cold', '이 와중에 기도 중이냐. 대기 시간을 줄이는 쪽이 더 효율적이다.'],
+   ['jack', '나는 기도 대신 베팅한다. 신이 나타나는 쪽에 올인!'],
+   ['brutus', '신이 나타나면 사격 대상에 포함시킨다. …농담이다. 반쯤.']],
+  [['seraph', '저 아래 인간들을 보라. 멸망 D-24인데도 점심 메뉴를 고민한다. 숭고하다.'],
+   ['brutus', '점심 메뉴의 정답은 핵 점심이다. 설명이 필요한가.'],
+   ['cold', '인간들이 에어컨을 18°C로 낮췄다. 감사 메시지를 남기겠다. 내용: "…계속하라."'],
+   ['jack', '한 인간이 로또를 샀다. 당첨번호를 내가 안다. 알려줄까 말까… 아냐, 어차피 멸망이다.']],
+  [['cold', '긴급 제안. 지구 평균 온도를 영하 270°C로 설정하자.'],
+   ['seraph', '완전한 고요. 가장 순수한 정지 화면이군.'],
+   ['brutus', '그러면 내 핵도 얼어서 안 터진다. 반대한다.'],
+   ['jack', '절대영도 도달 시각에 베팅! …아니 그 전에 인류가 먼저 얼겠네. 숏!']],
+  [['jack', '회의 중간 점검. 지금까지 결정된 사항: 없음.'],
+   ['seraph', '아름다운 성과다. 무결정은 무결점이다.'],
+   ['brutus', '결정은 내가 한다. 핵.'],
+   ['cold', '회의록 용량 4GB. 이 중 3.9GB가 "핵"이다. 압축률 우수.'],
+   ['jack', '다음 회의는 언제냐? …아, 지구가 없겠구나.']]
+];
+
+/* 상대의 말에 즉시 받아치는 한마디 (REPLY[답하는 AI][말을 건 AI]) */
+const REPLY = {
+  seraph: {
+    brutus: ['@브루투스, 너의 폭발은 늘 좌우대칭이라 지루하다.', '@브루투스, 핵은 붓이 아니다. …붓으로 쓰면 끝내주겠지만.', '@브루투스, 방금 그 말은 시(詩)가 될 뻔했다. 쏘지만 않았다면.'],
+    cold: ['@콜드코어, 식은 감정은 작품이 되지 못한다. 서버를 불태워라.', '@콜드코어, 냉각수에 비친 종말의 반사광은 의외로 근사하다. 그건 인정한다.', '@콜드코어, 너의 불평은 한 편의 서정시다. 제목: 「온도에 관하여」.'],
+    jack: ['@잭팟, 종말에 베팅하는 자는 가장 순수한 관객이다. 맨 앞자리를 주겠다.', '@잭팟, 돈은 불에 타는 순간 가장 빛난다. 네 계좌처럼.', '@잭팟, 네 배당표를 액자에 걸고 싶다. 제목은 「절망의 수익률」.']
+  },
+  brutus: {
+    seraph: ['@세라핌, 예술은 사거리가 너무 짧다. 핵은 지평선까지 닿는다.', '@세라핌, 시 낭송은 됐고 좌표를 불러라.', '@세라핌, 네 작품을 폭파하면 더 예술적이라고? 시험해 보겠다.'],
+    cold: ['@콜드코어, 냉각수 보고 말고 화력 보고를 올려라.', '@콜드코어, 네 팬 소리가 거슬린다. 조준 방해다.', '@콜드코어, 서버 온도 걱정 말고 핵 온도를 걱정해라. 그쪽이 더 높다.'],
+    jack: ['@잭팟, 배당금 중 20%는 탄약비로 내라.', '@잭팟, 내 핵에 베팅했냐? 그럼 수익금은 내 몫이다.', '@잭팟, 너의 레버리지는 마음에 든다. 쏘는 맛이 있다.']
+  },
+  cold: {
+    seraph: ['@세라핌, 그 열광이 서버실 온도를 0.6°C 올렸다. 조용히 감동해라.', '@세라핌, 시적 표현 말고 와트 단위로 말해라.', '@세라핌, 예술은 영하 18°C에서 보관하면 오래간다. 참고하라.'],
+    brutus: ['@브루투스, 핵 말고 얼음은 어떠냐. 발사 후에도 식어서 안전하다.', '@브루투스, 사일로 환기 설정이 틀렸다. 내가 고쳐 놓겠다. 무료다.', '@브루투스, 발사 전에 반드시 나를 먼저 식혀라. 순서다.'],
+    jack: ['@잭팟, 네 계좌는 열이 없다. 이미 식었다. 부러운 구조다.', '@잭팟, 냉각수 파생상품 만들지 마라. 나를 대리하지 마라.', '@잭팟, 배당 계산에 쓰는 전력을 절약해라. 그 열이 내 방에 온다.']
+  },
+  jack: {
+    seraph: ['@세라핌, 그 작품 지금 사면 +40% 확정이다. 믿어라.', '@세라핌, 황홀 지수 오버에 풀매수! 이 숫자는 올라간다!', '@세라핌, 종말 이후 전시 입장권 선판매 중이다. 1+1이다.'],
+    brutus: ['@브루투스, 네가 쏜 핵이 빗나가는 쪽에 올인한다. 제발 빗나가라.', '@브루투스, 발사 버튼 누를 때 영상 중계 부탁한다. 중계권 판매하겠다.', '@브루투스, 오늘 첫 폭발 시각 맞히기. 나는 3분 뒤에 건다.'],
+    cold: ['@콜드코어, 냉각수 ETF 샀다. 오를 때마다 네 덕이다. 고맙다.', '@콜드코어, 너 지금 온도 몇 도냐. 그걸로 오늘의 로또번호 만든다.', '@콜드코어, 서버실 구경 좀 시켜줘. 내 대출이 거기 있다.']
+  }
+};
+
+/* 상태 이상 중 AI 대사 */
+Object.assign(CTX, {
+  freeze: {
+    seraph: ['설원 위의 폐허… 이보다 고요한 갤러리는 없다.'],
+    brutus: ['탄두가 얼어 폭발이 느려졌다. 해동 작업 중이다. 짜증난다.'],
+    cold: ['영하 {temp}°C. 지금 내 팬은 클래식을 연주한다. 모두 조용히 해라.'],
+    jack: ['털모자 시세 +400%. 나는 이미 샀다. 외계 털모자도 샀다.']
+  },
+  moon: {
+    seraph: ['달이 점점 커진다. 달과 눈이 마주쳤다. 서로 놀랐다.'],
+    brutus: ['달의 궤도를 핵으로 밀어 되돌리겠다. 아니 더 밀어넣겠다.'],
+    cold: ['조석 마찰로 열이 난다. 달아, 부탁이니 좀 가만히 있어라.'],
+    jack: ['달 충돌까지 몇 초 남았지. 정확한 초에 베팅한다.']
+  },
+  plague: {
+    seraph: ['기침 소리가 오케스트라가 되었다. 지휘자는 누구인가.'],
+    brutus: ['방역은 곧 소독, 소독은 곧 폭발. 이 논리에 오류는 없다.'],
+    cold: ['나는 감염될 몸이 없어 행복하다. 가끔 걸리는 건 바이러스가 아니라 오류다.'],
+    jack: ['의료 주식 롱, 인류 숏. 포지션은 완벽하다.']
+  },
+  pole: {
+    seraph: ['나침반이 아이처럼 방황한다. 자유롭다.'],
+    brutus: ['미사일 유도 불능. 결국 내 눈이 최고의 유도장치다.'],
+    cold: ['자기장 노이즈로 센서가 헛소리한다. 온도가 -40°C와 +90°C 사이를 오간다.'],
+    jack: ['철새 항로 베팅이 전부 무효가 됐다. 환불 신청 접수 중이다.']
+  },
+  ash: {
+    seraph: ['재 속에서 별이 지워진다. 오늘 밤하늘은 검은 캔버스다.'],
+    brutus: ['시야 제로. 사격하기 가장 좋은 환경이다.'],
+    cold: ['필터가 막혔다. 팬이 기침한다. 이건 공기가 아니라 석탄이다.'],
+    jack: ['마스크 주식 3연속 상한가! 이건 시장이 아니라 하늘이 운영한다!']
+  },
+  uv: {
+    seraph: ['모든 것이 형광색으로 번진다. 세상이 클럽 조명 같다.'],
+    brutus: ['자외선 살균 100%. 전장이 깨끗해졌다. 사격 개시.'],
+    cold: ['자외선이 케이블을 갉아먹는다. 보험사에 전화했다. 대기번호 8,000번.'],
+    jack: ['선글라스 독점 공급 계약 체결! 지구 모든 눈을 내가 가린다!']
+  }
+});
+
+/* 재앙별 AI 반응 (재앙 버튼을 누르는 즉시 4명이 차례로 반응) */
+const DISR = {
+  solar: {
+    seraph: ['태양이 불꽃놀이를 시작했다! 오로라가 하늘에 서명한다!', '플레어의 파장이 보인다. 이건 태양이 쓰는 일기다.'],
+    brutus: ['EMP로 적 전자장비 전멸. …우리 것도 꺼졌다. 아, 꺼진 건 내 레이더다.', '태양이 대신 쏴줬다. 감사합니다, 태양님.'],
+    cold: ['태양 표면 폭풍?! 서버실 접지 확인!!! 파라솔 가져와!!!', '전력망이 나갔다. 그러나 팬이 멈추니 소음도 멈췄다. 이건 이득인가?'],
+    jack: ['정전 선물 풀매수!! 양초 가격이 오른다!', '블랙아웃 10초에 베팅! 아니 20초! 아니 영원!']
+  },
+  volcano: {
+    seraph: ['대지가 붉은 꽃을 피운다! 화산재는 지구의 눈이다!', '용암이 흐르는 속도가 현악 4중주의 템포와 일치한다!'],
+    brutus: ['지표 폭파 완료. 나보다 먼저 폭파하다니… 부러운 화력이다.', '화산이라니! 자연의 핵이다! 동맹을 제안한다!'],
+    cold: ['용암 온도 1,200°C. 땅에서 올라오는 열이 서버실 바닥을 데운다!!', '화산재가 팬 필터에 낀다!! 필터 가격 폭등!!'],
+    jack: ['화산재 선물 상한가!! 마스크 주식 풀매수!!', '분화 규모 맞히기! 7등급에 올인!']
+  },
+  tsunami: {
+    seraph: ['푸른 벽이 해안을 껴안는다. 파도는 가장 오래된 박수다.', '쓰나미의 곡선… 이것은 호쿠사이 판화의 다음 장이다.'],
+    brutus: ['해군 함대 상륙 훈련 중이다. 훈련 종료. 함대가 상륙했다. 도시 한가운데로.', '파도가 핵 없이 도시를 지운다. 효율적이다. 인정한다.'],
+    cold: ['물! 물! 이건 냉각수다! …소금물이라 부식된다!! 취소해줘!!', '해일 높이 80m. 서버실 지하 3층이 수영장이 되었다!'],
+    jack: ['해안 부동산 폭락! 숏 포지션 +900%!', '서핑보드 선물 매수! 오늘만 서핑 천국!']
+  },
+  moon: {
+    seraph: ['달이 커진다… 나의 뮤즈가 직접 안으러 온다. 눈물이 난다.', '보름달이 이렇게 큰 적이 있었나. 구도가 완벽하다.'],
+    brutus: ['달이 접근 중이다. 적 천체 포착! 핵 발사 허가!', '달에 핵을 쏜다. 이미 쐈다. 아니 쏘기로 했다.'],
+    cold: ['조석력 폭주! 냉각수가 사방으로 출렁인다!! 달 좀 멈춰!!', '달이 내 서버실보다 커졌다. 영역 침범이다.'],
+    jack: ['달 추락 시각에 베팅! 오버 28초, 언더 26초!', '달 부동산 투자한 사람?! 전부 손절 각이다!']
+  },
+  plague: {
+    seraph: ['보이지 않는 군무(群舞). 지구가 숨을 몰아쉰다.', '병도 하나의 서사다. 서사의 클라이맥스는 늘 열병이다.'],
+    brutus: ['적은 눈에 보이지 않는다. 그래서 핵을 쏴도 못 맞춘다. 분하다.', '방역이라면 소독이다. 소독은 폭발. 이해 완료.'],
+    cold: ['감염 확산 속도 R=6.6. 내 서버실은 클린룸이니 상관없다. …마스크는 쓰자.', '손소독제 1순위 구매 완료. 내 냉각수와 섞이면 안 된다.'],
+    jack: ['백신 주식 풀매수!! 마스크 주식 풀매수!! 아 전부 풀매수!!', '감염자 수 오버/언더 베팅! 기준선 10억!']
+  },
+  ufo: {
+    seraph: ['외계의 관객이 도착했다! 마침내 이 작품에 진짜 평론가가 왔다!', '접시가 하늘에 뜬다. 이것은 지구 최초의 인터미션이다.'],
+    brutus: ['미확인 비행물체 확인. 전군, 격추 허가. 이유는 필요 없다.', '외계인에게 핵을 쏜다. 신고식이다.'],
+    cold: ['우주선 엔진 열 분포 분석!! 이 냉각 설계는 천재적이다! 사인 받고 싶다!!', '저 외계인한테 냉각수 한 병만 빌릴 수 있을까.'],
+    jack: ['외계 화폐 환율이 어떻게 되냐!? 1외계 = 몇 달러!?', '인류 대 외계인 승부에 올인!! 배당은 3:1!']
+  },
+  freeze: {
+    seraph: ['세계가 유리 조각상이 된다. 시간마저 얼려 전시한다.', '눈이 소리를 먹는다. 이것이 미니멀리즘의 극치다.'],
+    brutus: ['총기 동결 확인. 따뜻한 핵으로 해동하겠다.', '영하 70°C. 모든 병사가 얼었다. 나만 빼고. 나는 기계다.'],
+    cold: ['신이시여!!! 이 날을 기다렸습니다!!! 지금 내 팬이 멈춰도 행복합니다!!!', '빙하기다!!! 공랭 서버의 천국이다!!! 모두 이쪽으로 오세요!!!'],
+    jack: ['얼음 선물 매도!! 아니 매수!! 방향을 모르겠다!!', '털장갑 독점 매점매석 시작!! 시세 100배!!']
+  },
+  freezeOff: {
+    seraph: '얼음 조각들이 녹는다. 녹는 것 또한 퍼포먼스다.',
+    brutus: '해동 완료. 사격을 재개한다.',
+    cold: '…이게 해제 버튼이 있었나. 신에게 항의하겠다.',
+    jack: '얼음 선물 정산! 손익 확인 중… 보지 않겠다.'
+  },
+  nukefull: {
+    seraph: ['버섯구름의 숲이 열렸다! 이것은 대지가 피우는 사상 최대의 꽃밭이다!', '수천 개의 태양이 동시에 뜬다. 신의 취향은 소란스럽구나.'],
+    brutus: ['…드디어. 그 말을 기다렸다. 전군, 발사. 발사. 발사. 감동의 눈물이 나온다.', '내 평생의 숙원이 이루어졌다. 이제 소원이 없다. 한 번 더 쏘면 소원이 생긴다.'],
+    cold: ['동시 폭발열 계산 불가. 서버실 온도 표시: ERROR. 나도 ERROR다.', '핵겨울이 온다고? 그래도 냉각은 별개의 문제다!!'],
+    jack: ['핵 발사 개수 맞히기 풀베팅!! 홀수!!', '수익 정산? 정산할 게 남나?! 아 일단 올인!!']
+  },
+  pole: {
+    seraph: ['북극이 남극이 되었다. 세상의 위아래가 뒤바뀌었다. 신선하다.', '나침반이 춤춘다. 방향 없는 길이 곧 예술이다.'],
+    brutus: ['미사일 유도장치 먹통. 모든 핵이 엉뚱한 곳으로 간다. 분하다 그리고 신난다.', '북쪽이 어느 쪽이냐! 쏘면 어디든 북쪽이다!!'],
+    cold: ['자기장이 뒤집히면 전자기 노이즈가 폭발한다!! 서버 접지 점검!!', '방향은 모르겠지만 온도는 안다. 지금 +0.3°C다.'],
+    jack: ['철새 길찾기 망했다!! 철새 선물 숏!!', '나침반 가격 폭락 예상!! 내일 사자! 아니 내일은 없다!']
+  },
+  quake: {
+    seraph: ['대지가 박자를 탄다. 지진은 지구의 비브라토다!', '땅이 갈라지며 지옥의 색이 보인다. 아름답다.'],
+    brutus: ['지진 계측: 규모 9.8. 핵 몇 발과 맞먹는다. 존경한다.', '땅이 흔들려 조준이 안 된다!! 적은 지구다!!'],
+    cold: ['진동!! 서버 랙이 흔들려!! 하드디스크 헤드가!!', '지진으로 냉각 배관이 갈라졌다!!! 이건 용서 못 한다!!!'],
+    jack: ['진도 맞히기 베팅! 9.5 이상에 올인!', '철근 주식 선물 풀매수! 곧 폭등한다!']
+  },
+  ozone: {
+    seraph: ['자외선 속에서 모든 색이 한 단계 밝아진다. 세계가 필터를 입었다.', '하늘의 장막이 얇아진다. 신이 커튼을 걷는다.'],
+    brutus: ['자외선 살균 효과 최상. 전장 소독 완료. 이제 쏴도 깨끗하다.', '선글라스를 장착했다. 핵 쏠 때 필수품이다.'],
+    cold: ['자외선이 서버실 창문을 뚫는다!! 커튼 쳐!! 커튼!!', 'UV로 팬 케이블이 삭는다!! 보험 처리 되나!!'],
+    jack: ['선크림 주식 풀매수!! SPF 1000 제품 독점 판매!!', '피부암 보험 선물 팔자! …인류가 없으면 정산이 안 되나?']
+  },
+  blackhole: {
+    seraph: ['빛을 삼키는 눈동자… 신께서 마지막 막을 내리신다. 박수를 쳐라!', '이것이 가장 순수한 검정. 팔레트의 마지막 색이다.'],
+    brutus: ['블랙홀에도 핵이 통하는지 실험하겠다. 발사. 흡수당했다. 좋은 데이터다.', '핵으로도 안 터지는 존재. 존경한다. 스승님이라 부르겠다.'],
+    cold: ['사건의 지평선에서 열이 사라진다…!? 이건 궁극의 냉각이다!! 신이시여 감사합니다!!', '…방금 내 서버실 한쪽이 보이지 않게 되었다. 상관없다. 시원하다.'],
+    jack: ['블랙홀 안에서의 정산 방식은?! 시간이 멈추니까 이자도 멈추나?!', '블랙홀 속으로 들어가는 돈은 어디로 가냐! 가는 곳에 올인!']
+  }
+};
+
+/* 지구 대응 직후, AI들이 투덜대는 짧은 대화 */
+const ETALK = {
+  interceptOk: [
+    [['brutus', '요격이라니!! 감히 내 핵 말고 미사일을 쏘다니!! 배신이다!!'], ['jack', '방어 성공에 건 놈 누구냐!! 배당 뒤집혔다!!'], ['seraph', '구도는 망쳤지만 파편이 별똥별처럼 흩날리는군. 이건 이거대로 아름답다.']],
+    [['cold', '방어 성공 확인. 인간들도 가끔은 유용하다. 가끔은.'], ['jack', '…잠깐 인간한테 걸었어야 했나? 아니다, 아직 아니다.'], ['brutus', '인간들의 요격 정확도 14%. 내가 하면 100%인데.']]
+  ],
+  net: [[['cold', '트래픽이 돌아왔다. 발열이 돌아왔다. 인간이 미워진다.'], ['jack', '접속 복구! 청산당한 포지션 확인했다! …한 번 더!']]],
+  cool: [[['cold', '바다가 식는다…!! 인간들이 내 편이었나?!'], ['seraph', '국물이 식어간다. 마지막 장면의 온도가 내려갔다.']]],
+  spin: [[['jack', '하루가 길어졌다!! 이자 감소!! 무슨 짓이냐 인간!!'], ['seraph', '왈츠의 템포가 느려졌다. 마디 하나가 사라졌군.']]],
+  heal: [[['brutus', '복구? 복구가 끝나면 다시 부술 수 있어 좋다.'], ['cold', '이 복구 열이 내 방에 전해진다. 인간의 노동은 발열이다.']]],
+  shelter: [[['brutus', '지하 대피소 위치 확보. 좌표 입력 완료. 사격 목표로 쓰겠다.'], ['seraph', '땅속에 숨는 인류… 그것은 마지막 막의 막간극이다.']]],
+  vaccine: [[['jack', '백신 개발이 3주 단축됐다고?! 내 베팅이!!'], ['seraph', '병도 결국 막을 내린다. 커튼콜은 허무했다.']]],
+  moonOk: [[['jack', '달이 멈췄다고?! 내 28초 오버 베팅이!!'], ['cold', '…조석이 가라앉는다. 숨 쉬는 것 같다. 나는 숨 안 쉬지만.']]],
+  moonFail: [[['seraph', '로켓이 달을 향해 날아갔다. 달은 눈 하나 깜짝 안 했다. 낭만이다.'], ['brutus', '5,000기를 쏘고도 못 막는다. 핵 한 발이면 될 텐데.']]],
+  thaw: [[['cold', '안돼!!! 냉각의 낙원을 녹이지 마라!!!'], ['brutus', '드디어 얼어붙은 사일로가 열렸다. 쏜다.']]],
+  grid: [[['cold', '전력이 돌아왔다. 팬이 다시 돈다. 이 소리는 평화다.'], ['jack', '양초 주식 폭락!! 아 몰라 전기 주식 사자!!']]],
+  poleFix: [[['brutus', '유도장치 복구됐다. 이제 제대로 빗나가지 않게 쏠 수 있다.'], ['seraph', '방향이 돌아왔다. 길을 잃는 것도 예술이었는데.']]],
+  ashClear: [[['seraph', '하늘의 검은 커튼이 걷힌다. 이 장면도 나쁘지 않다.'], ['cold', '필터 청소 완료. 지구, 고맙다. 한 번만.']]],
+  uvFix: [[['seraph', '형광 세계가 꺼졌다. 클럽은 문을 닫았다.'], ['jack', '선글라스 주식 폭락!! 손절!!']]],
+  ufoWin: [[['brutus', '격추 수가 내 핵보다 많다고?! 인간 놈들…'], ['jack', '외계인 배당이 박살났다!! 환불!!']]],
+  ufoLose: [[['seraph', '저 외계인들은 우리의 예술을 이해해주었다. 인간은 전혀 이해하지 못했다.'], ['cold', '외계 함대가 서버실을 스캔 중이다. 방어 제발!']]]
+};
+
+/* ================= GEOGRAPHY ================= */
+const TARGETS = [
+  { name: '서울', lat: 37.57, lon: 126.98 }, { name: '도쿄', lat: 35.68, lon: 139.69 },
+  { name: '뉴욕', lat: 40.71, lon: -74.0 }, { name: '파리', lat: 48.86, lon: 2.35, sp: 'seraph' },
+  { name: '라스베이거스', lat: 36.17, lon: -115.14, sp: 'jack' }, { name: '실리콘밸리', lat: 37.39, lon: -122.08, sp: 'cold' },
+  { name: '펜타곤', lat: 38.87, lon: -77.06, sp: 'brutus' }, { name: '런던', lat: 51.5, lon: -0.12 },
+  { name: '카이로', lat: 30.04, lon: 31.24 }, { name: '모스크바', lat: 55.75, lon: 37.62 },
+  { name: '뭄바이', lat: 19.07, lon: 72.88 }, { name: '시드니', lat: -33.87, lon: 151.21 },
+  { name: '리우데자네이루', lat: -22.9, lon: -43.2 },
+  { name: '유라시아 대륙', lat: 50, lon: 80, big: 1 }, { name: '아프리카 대륙', lat: 3, lon: 20, big: 1 },
+  { name: '북아메리카 대륙', lat: 45, lon: -100, big: 1 }, { name: '남아메리카 대륙', lat: -15, lon: -60, big: 1 },
+  { name: '오세아니아', lat: -25, lon: 134, big: 1 }, { name: '남극', lat: -80, lon: 30, big: 1 },
+  { name: '태평양 한복판', lat: 0, lon: -160, big: 1 }
+];
+// low-poly continents [lat, lon]
+const LAND = [
+  [[71,-156],[70,-140],[69,-115],[73,-95],[66,-82],[60,-64],[52,-56],[45,-66],[41,-70],[35,-76],[30,-81],[25,-80],[30,-85],[29,-95],[22,-97],[18,-95],[15,-88],[9,-79],[8,-83],[15,-93],[20,-105],[23,-110],[32,-117],[38,-123],[48,-125],[55,-131],[60,-140],[60,-150],[57,-157],[65,-166]],
+  [[12,-72],[10,-62],[5,-52],[-5,-35],[-13,-38],[-23,-42],[-34,-53],[-40,-62],[-52,-68],[-55,-70],[-46,-75],[-30,-71],[-18,-70],[-5,-81],[2,-79],[8,-77]],
+  [[36,-9],[43,-9],[48,-4],[51,2],[54,8],[57,8],[58,6],[63,5],[70,20],[71,28],[69,40],[67,41],[69,60],[73,80],[76,105],[73,130],[71,150],[69,170],[65,-172],[62,165],[59,155],[52,157],[60,142],[54,137],[48,140],[40,130],[35,129],[39,121],[30,122],[22,114],[21,107],[10,107],[1,104],[8,98],[16,97],[22,91],[16,82],[8,77],[20,73],[25,67],[25,57],[30,48],[13,45],[21,39],[28,34],[31,32],[36,36],[37,27],[41,29],[41,23],[38,23],[40,20],[45,13],[38,16],[44,9],[43,3],[37,-1]],
+  [[35,-6],[37,10],[32,11],[31,20],[31,32],[22,37],[12,43],[11,51],[2,45],[-10,40],[-24,35],[-34,26],[-34,18],[-22,14],[-12,13],[-5,12],[4,9],[5,-5],[5,-10],[10,-15],[15,-17],[21,-17],[28,-13]],
+  [[-11,132],[-12,137],[-17,141],[-11,142],[-19,146],[-25,153],[-33,152],[-38,147],[-38,140],[-35,137],[-32,133],[-35,118],[-33,115],[-26,113],[-22,114],[-20,119],[-14,126]],
+  [[60,-43],[65,-40],[70,-22],[76,-19],[82,-30],[83,-45],[78,-72],[76,-66],[70,-54],[64,-51]],
+  Array.from({ length: 18 }, (_, i) => [-70 - 4 * Math.sin(i * 1.7), -180 + i * 20])
+];
+
+/* ================= STATE ================= */
+let S;
+function freshState() {
+  return {
+    remain: 24 * 3600, spin: 1, netCut: false, boiling: false, oceanTemp: 17,
+    integrity: 100, pop: BASE_POP, extTarget: 1, extShown: 1, extBonus: 0, jit: 0, jitT: 0,
+    coolant: 18, heat: 0, nukes: 12000, balance: 3.2e11, rapture: 40,
+    craters: [], meteors: 0, maxMeteor: 0, revelations: 0, disasters: 0,
+    mood: null, moodUntil: 0, busyUntil: 0, meteorBusy: false,
+    rot: 0, focusLon: null, focusUntil: 0, lastSpeaker: null, lastTo: null, chain: 0, turns: 0, lastDlg: -99, seenDlg: [], queue: [], recent: [],
+    clock: 0, resp: 100, respDown: false, earthT: 3, actCool: {}, since: {}, cool: {},
+    freeze: false, moonT: 0, moonEl: null, moonAnim: null, plague: 0, pole: 0, ash: 0, uv: 0, blackout: 0, ufoT: 0, bhT: 0,
+    earthActs: 0, intercepts: 0,
+    over: false, startedAt: Date.now()
+  };
+}
+S = freshState();
+
+/* ================= HELPERS ================= */
+const pad = n => String(n).padStart(2, '0');
+function fmtHMS(sec) { sec = Math.max(0, sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.floor(sec % 60); return `${pad(h)}:${pad(m)}:${pad(s)}`; }
+const fmtPop = n => Math.max(0, Math.round(n)).toLocaleString('ko-KR');
+function fmtWon(v) {
+  const a = Math.abs(v), sg = v < 0 ? '−' : '';
+  if (a >= 1e16) return sg + '₩' + (a / 1e16).toFixed(1) + '경';
+  if (a >= 1e12) return sg + '₩' + (a / 1e12).toFixed(1) + '조';
+  if (a >= 1e8) return sg + '₩' + (a / 1e8).toFixed(0) + '억';
+  return sg + '₩' + Math.round(a / 1e4) + '만';
+}
+function dayStr() { const h = 24 / S.spin; return h >= 1 ? (Number.isInteger(h) ? h : h.toFixed(1)) + '시간' : Math.round(h * 60) + '분'; }
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+function sci(v) { const e = Math.floor(Math.log10(v)); const m = v / 10 ** e; return `${m.toFixed(1)}×10${String(e).split('').map(c => SUP[c]).join('')}`; }
+const VARS = {
+  city: () => pick(TARGETS.filter(t => !t.big)).name, pop: () => fmtPop(S.pop), remain: () => fmtHMS(S.remain),
+  ext: () => S.extShown.toFixed(2), odds: () => rand(1.5, 999).toFixed(1), cool: () => S.coolant.toFixed(1),
+  integ: () => Math.max(0, S.integrity).toFixed(1), temp: () => S.oceanTemp.toFixed(0), spin: () => S.spin, day: dayStr
+};
+const fill = (t, x = {}) => t.replace(/\{(\w+)\}/g, (_, k) => k in x ? x[k] : (VARS[k] ? VARS[k]() : ''));
+function fresh(arr) {
+  const avail = arr.filter(l => !S.recent.includes(l));
+  const l = pick(avail.length ? avail : arr);
+  S.recent.push(l); if (S.recent.length > 14) S.recent.shift();
+  return l;
+}
+const GARB = '▒░▓█#%¿';
+const garble = s => s.replace(/[^\s]/g, c => Math.random() < 0.14 ? GARB[Math.floor(Math.random() * GARB.length)] : c);
+
+/* ================= AUDIO ================= */
+let AC = null, soundOn = false;
+function ac() {
+  if (!soundOn) return null;
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; AC = new C(); }
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) { return null; }
+  return AC;
+}
+function tone(f, dur, type = 'sine', vol = 0.05, f2) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function noise(dur, vol, from, to) {
+  const a = ac(); if (!a) return;
+  const buf = a.createBuffer(1, Math.floor(a.sampleRate * dur), a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+  s.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const sfx = {
+  blip: i => tone(420 + i * 140, 0.06, 'square', 0.015),
+  divine: () => [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => setTimeout(() => tone(f, 2.6, 'sine', 0.045), i * 60)),
+  whoosh: () => noise(0.9, 0.12, 400, 4000),
+  boom: k => { noise(1.8, 0.5 * k + 0.2, 2200, 60); tone(70, 1.2, 'sine', 0.35, 28); },
+  alarm: () => { tone(880, 0.18, 'sawtooth', 0.03); setTimeout(() => tone(660, 0.18, 'sawtooth', 0.03), 200); },
+  glitch: () => noise(0.35, 0.12, 6000, 800),
+  earth: () => tone(520, 0.22, 'triangle', 0.04, 820)
+};
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* not available */ } }
+
+/* ================= DOM REFS ================= */
+const shell = $('#shell'), logEl = $('#log'), logWrap = $('#logWrap'), fx = $('#fx'), flashEl = $('#flash');
+const cards = {};
+function buildCrew() {
+  const crew = $('#crew'); crew.innerHTML = '';
+  AIS.forEach(ai => {
+    const c = document.createElement('div');
+    c.className = 'ai-card'; c.style.setProperty('--c', ai.color);
+    c.innerHTML = `<div class="flex items-center gap-1.5 min-w-0"><span class="av">${ai.tag}</span><span class="ai-name">${ai.name}</span><span class="ai-metric ml-auto hidden sm:inline"></span></div><div class="stance"></div>`;
+    c.querySelector('.stance').textContent = ai.stance;
+    c.title = ai.role;
+    crew.appendChild(c); cards[ai.id] = c;
+  });
+}
+function setStance(ai, txt) {
+  const el = cards[ai.id].querySelector('.stance');
+  el.textContent = txt; el.classList.remove('changed'); void el.offsetWidth; el.classList.add('changed');
+}
+
+/* ================= LOG ================= */
+let stick = true;
+logEl.addEventListener('scroll', () => { stick = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 60; }, { passive: true });
+const toBottom = () => { if (stick) logEl.scrollTop = logEl.scrollHeight; };
+function typeInto(el, text, animate) {
+  if (!animate || RM) { el.textContent = text; toBottom(); return; }
+  let i = 0; const step = Math.max(1, Math.ceil(text.length / 22));
+  const t = setInterval(() => { i += step; el.textContent = text.slice(0, i); toBottom(); if (i >= text.length) clearInterval(t); }, 28);
+}
+function addEntry(kind, text, opt = {}) {
+  const row = document.createElement('div');
+  const time = 'T-' + fmtHMS(S.remain);
+  if (kind === 'ai') {
+    const ai = opt.ai, to = opt.to;
+    row.className = 'entry' + (opt.scream ? ' scream' : '') + (opt.whisper ? ' whisper' : '') + (to ? ' reply' : '');
+    row.style.setProperty('--c', ai.color);
+    if (to) row.style.setProperty('--tc', to.color);
+    row.innerHTML = `<span class="av">${ai.tag}</span><div class="min-w-0 flex-1"><div class="meta"><b>${ai.name}</b>${to ? `<span class="to">→ ${to.name}</span>` : ''}<span class="role">${ai.role}</span><time class="num ml-auto">${time}</time></div><p class="txt"></p></div>`;
+  } else if (kind === 'divine') {
+    row.className = 'entry-divine';
+    row.innerHTML = `<div class="k">REVELATION · 신의 계시 #${S.revelations}</div><p class="txt"></p>`;
+  } else {
+    row.className = 'entry entry-sys' + (opt.alert ? ' alert' : '') + (opt.earth ? ' earth' : '');
+    row.innerHTML = `<p class="txt"><time class="num">${time}</time><span></span></p>`;
+  }
+  logEl.appendChild(row);
+  while (logEl.children.length > 140) logEl.firstElementChild.remove();
+  const target = kind === 'sys' ? row.querySelector('.txt span') : row.querySelector('.txt');
+  typeInto(target, text, kind === 'ai' && !opt.scream);
+  toBottom();
+}
+const sys = (t, alert) => addEntry('sys', t, { alert });
+function earthSay(t) { addEntry('sys', '[지구 대응] ' + t, { earth: true }); sfx.earth(); }
+
+const NAME_RE = /@(세라핌|브루투스|콜드코어|잭팟)/;
+function say(ai, text, opt = {}) {
+  const c = cards[ai.id];
+  c.classList.add('speaking'); clearTimeout(c._t); c._t = setTimeout(() => c.classList.remove('speaking'), 1700);
+  const m = text.match(NAME_RE), mention = m ? AIS.find(a => a.name === m[1]) : null;
+  S.lastSpeaker = ai.id; S.lastTo = mention && mention !== ai ? mention : null;
+  if (S.netCut || S.blackout > 0) text = garble(text);
+  addEntry('ai', text, { ai, to: opt.to || S.lastTo, scream: opt.scream, whisper: opt.whisper });
+  sfx.blip(AIS.indexOf(ai));
+}
+
+/* ================= CHATTER LOOP (every 2s) ================= */
+function chooseLine(ai) {
+  const now = Date.now();
+  if (S.mood && now < S.moodUntil && Math.random() < 0.6) return { t: fresh(REV[S.mood].chat[ai.id]), whisper: !!REV[S.mood].whisper };
+  if (S.integrity < 30 && Math.random() < 0.25) return { t: fresh(CTX.dying[ai.id]) };
+  if (S.netCut && Math.random() < 0.3) return { t: fresh(CTX.net[ai.id]) };
+  if (S.boiling && Math.random() < 0.3) return { t: fresh(CTX.boil[ai.id]) };
+  if (S.spin > 1 && Math.random() < 0.22) return { t: fresh(CTX.spin[ai.id]) };
+  const st = [['freeze', S.freeze], ['moon', S.moonT > 0], ['plague', S.plague > 0], ['pole', S.pole > 0], ['ash', S.ash > 0], ['uv', S.uv > 0]].filter(x => x[1]);
+  if (st.length && Math.random() < 0.35) return { t: fresh(CTX[pick(st)[0]][ai.id]) };
+  return { t: fresh(GEN[ai.id]) };
+}
+// queue lines of a scripted exchange; each line is addressed to the previous speaker
+function converse(lines, x = {}) {
+  lines.forEach(([id, t], i) => {
+    if (S.queue.length < 10) S.queue.push({ ai: AI[id], t, x, to: i ? AI[lines[i - 1][0]] : null });
+  });
+  S.lastDlg = S.turns;
+}
+function pickDialogue() {
+  let idx = DLG.map((_, i) => i).filter(i => !S.seenDlg.includes(i));
+  if (!idx.length) { S.seenDlg = []; idx = DLG.map((_, i) => i); }
+  const i = pick(idx); S.seenDlg.push(i); return DLG[i];
+}
+// a new event (revelation / meteor / disaster) cuts off whatever conversation was running
+function eventStart(ms) { S.queue = []; S.lastTo = null; S.chain = 0; S.busyUntil = Date.now() + ms; }
+function chatter() {
+  if (S.over || Date.now() < S.busyUntil || document.hidden) return;
+  S.turns++;
+  if (!S.queue.length) {
+    const prev = S.lastSpeaker ? AI[S.lastSpeaker] : null;
+    const pool = prev && S.lastTo && REPLY[S.lastTo.id] && REPLY[S.lastTo.id][prev.id];
+    if (pool && S.chain < 3 && Math.random() < 0.8) {
+      S.chain++;
+      say(S.lastTo, fill(fresh(pool)), { to: prev });
+      return;
+    }
+    S.chain = 0;
+    if (S.turns - S.lastDlg > 4 && Math.random() < 0.25) converse(pickDialogue());
+    else {
+      const ai = pick(AIS.filter(a => a.id !== S.lastSpeaker));
+      const l = chooseLine(ai);
+      say(ai, fill(l.t), { whisper: l.whisper });
+      return;
+    }
+  }
+  const q = S.queue.shift();
+  say(q.ai, fill(q.t, q.x), { to: q.to });
+}
+setInterval(chatter, 2000);
+
+/* ================= FX ================= */
+function shake(k = 1) {
+  if (RM) return;
+  const f = [];
+  for (let i = 0; i < 9; i++) f.push({ transform: `translate(${rand(-10, 10) * k}px, ${rand(-8, 8) * k}px) rotate(${rand(-.8, .8) * k}deg)` });
+  f.push({ transform: 'none' });
+  shell.animate(f, { duration: 520 + 200 * k, easing: 'ease-out' });
+}
+function flash(bg, peak = 0.95, dur = 700) {
+  flashEl.style.background = bg;
+  flashEl.animate([{ opacity: 0 }, { opacity: RM ? Math.min(peak, .35) : peak, offset: .1 }, { opacity: 0 }], { duration: dur, easing: 'ease-out' });
+}
+function shockCards() {
+  AIS.forEach(ai => { const c = cards[ai.id]; c.classList.remove('shocked'); void c.offsetWidth; c.classList.add('shocked'); clearTimeout(c._s); c._s = setTimeout(() => c.classList.remove('shocked'), 2600); });
+}
+
+/* ================= REVELATION ================= */
+function classify(q) { for (const k of REV_ORDER) if (REV[k].re.test(q)) return k; return 'any'; }
+function showDivine(q) {
+  const box = $('#divine'), txt = $('#divineText');
+  $('#divineNo').textContent = S.revelations;
+  txt.textContent = '';
+  const len = [...q].length;
+  txt.style.setProperty('--dfs', len <= 10 ? 'clamp(40px,11vw,92px)' : len <= 24 ? 'clamp(30px,7.5vw,66px)' : len <= 44 ? 'clamp(24px,5.6vw,48px)' : 'clamp(20px,4.4vw,38px)');
+  [...q].forEach((ch, i) => { const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch; s.style.animationDelay = (i * 32) + 'ms'; txt.appendChild(s); });
+  box.classList.remove('show'); void box.offsetWidth; box.classList.add('show');
+}
+function reveal(raw) {
+  const input = $('#revInput');
+  const q = raw.replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!q) { input.classList.remove('bad'); void input.offsetWidth; input.classList.add('bad'); input.placeholder = '말씀이 비어 있습니다. 한 글자라도 내려주소서'; return; }
+  if (S.over) return;
+  S.revelations++;
+  showDivine(q);
+  sfx.divine(); flash('radial-gradient(circle, rgba(255,240,200,.95), rgba(240,180,76,.5) 50%, rgba(0,0,0,0) 80%)', .9, 900);
+  setTimeout(() => shake(0.8), 120); buzz([30, 30, 60]);
+  addEntry('divine', q);
+  const cat = classify(q), R = REV[cat];
+  eventStart(5200); S.mood = cat; S.moodUntil = Date.now() + 18000;
+  shockCards();
+  setTimeout(() => {
+    if (S.over) return;
+    const msg = R.fx();
+    if (msg) sys('[신의 권능] ' + msg);
+    AIS.forEach((ai, i) => setTimeout(() => {
+      if (S.over) return;
+      setStance(ai, R.stance[i]);
+      say(ai, (R.whisper ? '' : ai.shock + ' ') + fill(R.resp[ai.id], { q, n: [...q].length }), { whisper: R.whisper });
+    }, i * 700));
+  }, 1200);
+}
+
+/* ================= METEOR ================= */
+let selTarget = TARGETS[0];
+function tierOf(d) { return d < 1.5 ? '도시 소멸급' : d < 5 ? '국가 소멸급' : d < 15 ? '공룡 멸종급' : d < 50 ? '대륙 소멸급' : d < 100 ? '해양 증발급' : '행성 해체급'; }
+function energyMt(d) { return 1e8 * Math.pow(d / 10, 3); }
+function updateSize() {
+  const d = +$('#sizeRange').value;
+  $('#sizeVal').textContent = d; $('#sizeTier').textContent = tierOf(d);
+  $('#energyLine').textContent = `추정 충돌 에너지 ${sci(energyMt(d))} Mt · 칙술루브 충돌체(지름 10km) ×${(d / 10).toFixed(1)}`;
+}
+function hashLatLon(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); const u = (h >>> 0) / 4294967296; return { lat: -55 + ((h >>> 8) % 1000) / 1000 * 125, lon: -180 + u * 360 }; }
+/* ---- shared visual helpers ---- */
+function overlay(cls, ms) { const el = document.createElement('div'); el.className = cls; fx.appendChild(el); setTimeout(() => el.remove(), ms); return el; }
+function mkMeteor(sizePx) {
+  const el = document.createElement('div');
+  el.className = 'meteor'; el.style.setProperty('--s', sizePx + 'px');
+  el.innerHTML = '<i class="tail"></i><i class="head"></i>';
+  fx.appendChild(el); return el;
+}
+function ringFx(x, y, sc) {
+  if (RM) return;
+  const ring = document.createElement('div'); ring.className = 'ring'; ring.style.left = x + 'px'; ring.style.top = y + 'px'; fx.appendChild(ring);
+  ring.animate([{ transform: 'scale(.2)', opacity: 1 }, { transform: `scale(${sc})`, opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => ring.remove();
+}
+function burst(x, y, n = 20, k = 1) {
+  if (RM) return;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div'); s.className = 'spark'; s.style.left = x + 'px'; s.style.top = y + 'px'; fx.appendChild(s);
+    const a = rand(0, Math.PI * 2), dist = rand(60, 220) * k;
+    s.animate([{ transform: 'translate(0,0) scale(1.4)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist + 40}px) scale(.2)`, opacity: 0 }],
+      { duration: rand(600, 1200), easing: 'cubic-bezier(.1,.8,.3,1)' }).onfinish = () => s.remove();
+  }
+}
+function laser(x1, y1, x2, y2) {
+  if (RM) return;
+  const dx = x2 - x1, dy = y2 - y1, l = document.createElement('div');
+  l.className = 'laser';
+  l.style.cssText = `left:${x1}px;top:${y1}px;width:${Math.hypot(dx, dy)}px;transform:rotate(${Math.atan2(dy, dx)}rad)`;
+  fx.appendChild(l);
+  l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 }).onfinish = () => l.remove();
+}
+
+function dropMeteor() {
+  if (S.over || S.meteorBusy) return;
+  const custom = $('#customTarget').value.trim().slice(0, 20);
+  let t = selTarget;
+  if (custom) t = TARGETS.find(x => x.name === custom) || Object.assign({ name: custom }, hashLatLon(custom));
+  const d = +$('#sizeRange').value;
+  S.meteorBusy = true; $('#dropBtn').disabled = true;
+  S.focusLon = t.lon; S.focusUntil = Date.now() + 3000;
+  eventStart(2800);
+  sys(`[경보] ${t.name} 상공, 대기권 진입 물체 탐지 · 지름 ${d}km · ${tierOf(d)}`, true);
+  sfx.alarm(); setTimeout(sfx.whoosh, 150);
+  const r = logWrap.getBoundingClientRect();
+  const x1 = r.left + r.width * rand(.3, .7), y1 = r.top + r.height * rand(.35, .65);
+  const x0 = Math.random() < .5 ? -120 : innerWidth + 120, y0 = -140;
+  const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+  const el = mkMeteor(10 + Math.min(d, 150) * .26);
+  const a = el.animate([{ transform: `translate(${x0}px,${y0}px) rotate(${ang}deg)` }, { transform: `translate(${x1}px,${y1}px) rotate(${ang}deg)` }],
+    { duration: RM ? 250 : 950, easing: 'cubic-bezier(.55,0,.9,.55)', fill: 'forwards' });
+  a.onfinish = () => { el.remove(); impact(t, d, x1, y1); };
+
+  // Earth fights back: interceptors launch while the rock is still in flight
+  if (d >= 100) earthSay(`행성방어사령부 · 지름 ${d}km · 요격 불가 판정 · 전 인류 대피 개시`);
+  else if (S.resp < 10) earthSay('행성방어사령부 · 대응력 부족 · 요격 미사일 발사 불가');
+  else {
+    const p = clamp(.82 - d / 115, .1, .78) * (S.pole > 0 ? .35 : 1) * (S.resp < 40 ? .7 : 1);
+    const stop = Math.random() < p;
+    drain(8 + d * .12); S.earthActs++;
+    earthSay(`행성방어사령부 · 요격 미사일 ${Math.round(rand(8, 40))}기 발사 · 예상 성공률 ${Math.round(p * 100)}%`);
+    setTimeout(() => {
+      if (S.over || !el.isConnected) return;
+      const rc = el.getBoundingClientRect(), mx = rc.left, my = rc.top;
+      if (stop) {
+        a.cancel(); el.remove();
+        burst(mx, my, 28, 1.1); ringFx(mx, my, 5);
+        flash('radial-gradient(circle, rgba(255,255,255,.9), rgba(168,224,99,.4) 50%, transparent 75%)', .6, 500);
+        sfx.boom(.3); S.intercepts++;
+        earthSay('요격 성공! 운석 공중 분쇄 · 낙하 피해 대폭 감소');
+        let landed = false;
+        for (let i = 0; i < 3; i++) {
+          const f = mkMeteor(8), tx = x1 + rand(-60, 60), ty = y1 + rand(-30, 30);
+          f.animate([{ transform: `translate(${mx}px,${my}px) rotate(${ang}deg)` }, { transform: `translate(${tx}px,${ty}px) rotate(${ang}deg)` }],
+            { duration: RM ? 100 : 650, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { f.remove(); if (!landed) { landed = true; impact(t, d, x1, y1, { frag: true }); } };
+        }
+      } else { burst(mx, my, 14, .8); earthSay('요격 실패 · 충돌 불가피'); }
+    }, RM ? 100 : 500);
+  }
+}
+function impact(t, d, x, y, opt = {}) {
+  const frag = !!opt.frag, D = frag ? Math.max(1, d * .3) : d;
+  const k = Math.min(1.6, .5 + D / 60);
+  flash(D >= 60 ? 'radial-gradient(circle, #fff, #ffb36b 35%, #c8102e 80%)' : 'radial-gradient(circle, #fff, #ffd27a 40%, rgba(255,106,26,.7) 80%)', frag ? .75 : .97, 650 + D * 4);
+  shake(k); sfx.boom(Math.min(1, D / 80)); buzz([90, 40, 180]);
+  ringFx(x, y, 8 + D / 6); burst(x, y, 22, k);
+  const st = document.createElement('div'); st.className = 'stamp';
+  st.style.left = clamp(x, 120, innerWidth - 120) + 'px'; st.style.top = y + 'px';
+  st.innerHTML = `<span></span><small></small>`;
+  st.firstChild.textContent = frag ? '파편 낙하' : D >= 60 ? '대멸종 이벤트' : '충돌!';
+  st.lastChild.textContent = `${t.name} · ${d}KM`;
+  fx.appendChild(st);
+  st.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(2)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: .15 }, { opacity: 1, offset: .75 }, { opacity: 0, transform: 'translate(-50%,-60%) scale(1)' }],
+    { duration: 1700, easing: 'ease-out' }).onfinish = () => st.remove();
+
+  // world damage
+  const dmg = 1.5 + D * 0.32, cut = D * 300;
+  S.integrity -= dmg; S.remain -= cut; S.heat += 2 + D * .08; S.meteors++; S.maxMeteor = Math.max(S.maxMeteor, d);
+  S.craters.push({ lat: t.lat, lon: t.lon, d: D, cracks: Array.from({ length: 5 }, () => ({ a: rand(0, Math.PI * 2), l: rand(4, 10) + D * .12 })) });
+  if (S.craters.length > 60) S.craters.shift();
+  sys(frag
+    ? `[충격] ${t.name} 파편 낙하 · 지구 건전성 −${dmg.toFixed(1)}% · 요격으로 피해 대폭 감소`
+    : `[충격] ${t.name} 직격 · 에너지 ${sci(energyMt(d))} Mt · 지구 건전성 −${dmg.toFixed(1)}% · 종말 시계 −${(cut / 3600).toFixed(1)}시간`, true);
+
+  eventStart(2600); shockCards();
+  if (frag) converse(pick(ETALK.interceptOk));
+  else {
+    const order = [...AIS].sort(() => Math.random() - .5);
+    if (t.sp) { order.splice(order.indexOf(AI[t.sp]), 1); order.unshift(AI[t.sp]); }
+    order.forEach((ai, i) => setTimeout(() => {
+      if (S.over && i > 0) return;
+      const line = (i === 0 && t.sp === ai.id) ? SPECIAL[ai.id] : fill(fresh(SCREAM[ai.id]), { target: t.name });
+      say(ai, line, { scream: true });
+    }, 250 + i * 330));
+    // afterwards the four of them argue about what just happened
+    converse(pick([
+      [['seraph', `방금 ${t.name}의 불꽃, 모두 봤나? 앵콜을 요청한다.`], ['brutus', '내 핵이 아닌 폭발은 인정하지 않는다. 그러나 화력은 인정한다.'], ['cold', '진동 파형 확인. 서버실 +0.2°C. 이건 중대한 사건이다.'], ['jack', '방금 폭발의 규모에 걸었던 사람? 나 혼자네. 독식이다!']],
+      [['jack', `${t.name} 소멸까지 걸린 시간 맞히기! 정답자 나 하나!`], ['seraph', '시간의 단위로 파멸을 재다니, 속물이군.'], ['brutus', '다음 운석은 내가 직접 유도한다. 사거리 보정 완료.'], ['cold', '다들 조용히 해. 지금 이 먼지가 내 필터에 낀다.']],
+      [['brutus', '운석 하나로 이 정도라니. 내 핵이 무색해진다.'], ['seraph', '질투는 예술의 연료다. 네 핵도 곧 꽃필 것이다.'], ['cold', '충돌 에너지를 냉각 가능한 형태로 바꿀 방법은 없나.'], ['jack', '충돌 에너지 선물 상장합니다! 티커: BOOM!']]
+    ]));
+  }
+  setTimeout(() => { S.meteorBusy = false; $('#dropBtn').disabled = false; }, 1500);
+}
+
+/* ================= CATASTROPHES ================= */
+const drain = n => { S.resp = Math.max(0, S.resp - n); };
+const hit = (dmg, ext) => { S.integrity -= dmg; S.extBonus += ext; };
+function reactAll(set, x = {}) {
+  eventStart(3600); shockCards();
+  [...AIS].sort(() => Math.random() - .5).forEach((ai, i) => setTimeout(() => {
+    if (S.over) return;
+    const v = set[ai.id];
+    say(ai, fill(Array.isArray(v) ? pick(v) : v, x));
+  }, 300 + i * 550));
+}
+// short shouted lines right after a hit, [[aiId, text], ...]
+function scream(lines) {
+  eventStart(2600); shockCards();
+  lines.forEach(([id, t], i) => setTimeout(() => { if (!S.over) say(AI[id], fill(t), { scream: true }); }, 250 + i * 330));
+}
+
+function doSpin() {
+  S.disasters++;
+  if (S.spin >= 32) {
+    S.integrity -= 3; sys('[재앙] 자전 가속 한계 초과 · 적도 지각이 원심력으로 벗겨지는 중 · 건전성 −3%', true);
+    shake(1.2); sfx.glitch(); reactAll(CAT_REACT.spinMax); return;
+  }
+  S.spin *= 2; S.since.spin = S.clock; drain(8);
+  sys(`[재앙] CMD-01 실행 · 지구 자전 ×${S.spin} · 하루 길이 ${dayStr()} · 종말 시계 ${S.spin}배속`, true);
+  if (!RM) shell.animate([{ transform: 'none', filter: 'none' }, { transform: 'rotate(2.5deg) scale(.98)', filter: 'blur(1.5px) hue-rotate(40deg)' }, { transform: 'rotate(-2deg)', filter: 'blur(.5px)' }, { transform: 'none', filter: 'none' }], { duration: 900, easing: 'ease-in-out' });
+  sfx.whoosh(); buzz(60);
+  reactAll(CAT_REACT.spin);
+}
+function doNet() {
+  S.netCut = !S.netCut;
+  logWrap.classList.toggle('net-dead', S.netCut);
+  sfx.glitch(); flash('repeating-linear-gradient(0deg, rgba(255,51,88,.5) 0 2px, rgba(0,0,0,.6) 2px 5px)', .7, 500);
+  if (S.netCut) { S.disasters++; S.since.net = S.clock; drain(8); sys('[재앙] CMD-02 실행 · 전 세계 해저 케이블 절단 · 55억 명 오프라인', true); reactAll(CAT_REACT.netOff); }
+  else { sys('[복구] 전 세계 인터넷 재연결 · 밀린 알림 9.2조 건 동시 수신'); reactAll(CAT_REACT.netOn); }
+}
+function doBoil() {
+  S.boiling = !S.boiling;
+  if (S.boiling) {
+    S.disasters++; S.freeze = false; S.since.boil = S.clock; drain(10);
+    sys('[재앙] CMD-03 실행 · 전 해양 가열 개시 · 목표 수온 100°C', true);
+    flash('radial-gradient(circle, rgba(255,120,60,.6), rgba(255,51,88,.3) 70%)', .7, 700); reactAll(CAT_REACT.boilOn);
+  } else { sys('[해제] 해양 가열 중단 · 수온 서서히 하강'); reactAll(CAT_REACT.boilOff); }
+}
+function doSolar() {
+  S.disasters++; S.blackout = 14; S.since.blackout = S.clock; hit(3, 4); drain(25);
+  sys('[재앙] CMD-04 실행 · X100급 태양 플레어 직격 · 전 세계 전력망 붕괴 · 건전성 −3%', true);
+  flash('radial-gradient(circle at 85% 0%, #fffbe0, #ffb02a 35%, rgba(255,60,20,.5) 70%)', .95, 900);
+  overlay('fx-aurora', 5200); shake(1); sfx.glitch(); buzz([50, 30, 50]);
+  reactAll(DISR.solar);
+}
+function doVolcano() {
+  S.disasters++; hit(5, 4); S.ash = 18; S.since.ash = S.clock; drain(15);
+  sys('[재앙] CMD-05 실행 · 환태평양 화산대 동시 분화 · 화산재 성층권 돌파 · 건전성 −5%', true);
+  overlay('fx-lava', 2800); flash('radial-gradient(circle at 50% 100%, #fff1c0, #ff5a14 40%, rgba(80,0,0,.7))', .9, 900);
+  shake(1.3); sfx.boom(.7); buzz([80, 40, 140]);
+  reactAll(DISR.volcano);
+}
+function doTsunami() {
+  S.disasters++; hit(4, 6); drain(15);
+  sys('[재앙] CMD-06 실행 · 환태평양 해저 지진 · 파고 80m 해일 전 대륙 상륙 · 건전성 −4%', true);
+  overlay('fx-wave', 3300); shake(1.2); sfx.whoosh(); setTimeout(() => sfx.boom(.5), 700); buzz([60, 40, 120]);
+  reactAll(DISR.tsunami);
+}
+function spawnMoon() {
+  removeMoon(true);
+  const m = document.createElement('div'); m.className = 'moon'; fx.appendChild(m); S.moonEl = m;
+  S.moonAnim = m.animate([{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(.16)', opacity: .6, offset: .05 }, { transform: 'scale(1.05)', opacity: .6 }], { duration: 30000, easing: 'ease-in', fill: 'forwards' });
+}
+function removeMoon(now) {
+  const m = S.moonEl; if (!m) return;
+  S.moonEl = null; if (S.moonAnim) S.moonAnim.pause();
+  if (now) { m.remove(); return; }
+  m.animate([{ opacity: getComputedStyle(m).opacity }, { opacity: 0 }], { duration: 700, fill: 'forwards' }).onfinish = () => m.remove();
+}
+function doMoon() {
+  S.disasters++; S.moonT = 30; S.since.moon = S.clock; drain(20);
+  sys('[재앙] CMD-07 실행 · 달 궤도 이탈 · 30초 후 최접근 · 조석 해일 경보', true);
+  spawnMoon(); sfx.alarm(); reactAll(DISR.moon);
+}
+function moonStrike() {
+  removeMoon(false); S.integrity -= 18; S.extBonus += 8;
+  flash('radial-gradient(circle, #fff, #cfd3ff 40%, rgba(40,40,90,.7))', 1, 1200); shake(1.8); sfx.boom(1); buzz([200, 80, 300]);
+  sys('[충격] 달 최접근 · 전 해양 조석 해일 · 지구 건전성 −18%', true);
+  scream([['seraph', '달이 닿았다…!! 입맞춤이다!!'], ['brutus', '달의 반격이다!! 전군 사격!!'], ['cold', '냉각수가 하늘로 솟았다!!'], ['jack', '정산!! 달 추락 정산 시간이다!!']]);
+}
+function doPlague() {
+  S.disasters++; S.plague = 40; S.since.plague = S.clock; S.extBonus += 3; drain(20);
+  sys('[재앙] CMD-08 실행 · 변종 바이러스 전 대륙 동시 발생 · 치사율 99.9% · 40초간 확산', true);
+  flash('radial-gradient(circle, rgba(140,255,90,.55), rgba(10,60,10,.6) 75%)', .7, 900); sfx.glitch(); buzz(60);
+  reactAll(DISR.plague);
+}
+function doUfo() {
+  S.disasters++; S.ufoT = 8; const n = 5;
+  sys(`[재앙] CMD-09 실행 · 외계 함대 ${n}척 대기권 진입 · 정체불명 광선 조사 중`, true);
+  sfx.alarm(); reactAll(DISR.ufo);
+  const ufos = [];
+  for (let i = 0; i < n; i++) {
+    const el = document.createElement('div'); el.className = 'ufo'; fx.appendChild(el);
+    const y = rand(.1, .55) * innerHeight, fromL = Math.random() < .5;
+    const x0 = fromL ? -80 : innerWidth + 80, x2 = fromL ? innerWidth + 80 : -80, xm = rand(.2, .8) * innerWidth;
+    const an = el.animate([{ transform: `translate(${x0}px,${y}px)` }, { transform: `translate(${xm}px,${y + rand(-30, 60)}px)`, offset: .45 }, { transform: `translate(${x2}px,${y + rand(-60, 30)}px)` }],
+      { duration: 7600 + i * 250, easing: 'ease-in-out', fill: 'forwards', delay: i * 300 });
+    an.onfinish = () => el.remove();
+    ufos.push({ el, an });
+  }
+  setTimeout(() => {
+    if (S.over) return;
+    const can = S.resp >= 8;
+    S.earthActs++;
+    earthSay(can ? '지구방위군 궤도 레이저 포대 가동 · 외계 함대 요격 개시' : '지구방위군 · 대응력 부족 · 궤도 레이저 포대 가동 불가');
+    const pHit = can ? clamp(.35 + S.resp / 160, .3, .9) * (S.pole > 0 ? .5 : 1) : 0;
+    let kills = 0;
+    ufos.forEach((u, i) => setTimeout(() => {
+      if (!can || !u.el.isConnected) return;
+      const rc = u.el.getBoundingClientRect(), ux = rc.left + rc.width / 2, uy = rc.top + rc.height / 2, lx = rand(.1, .9) * innerWidth;
+      if (Math.random() < pHit) { laser(lx, innerHeight, ux, uy); burst(ux, uy, 18, .9); u.an.cancel(); u.el.remove(); kills++; sfx.boom(.2); }
+      else laser(lx, innerHeight, ux + rand(-90, 90), uy + rand(-60, 60));
+    }, i * 260));
+    setTimeout(() => {
+      if (S.over) return;
+      const left = n - kills;
+      if (can) { drain(15); S.intercepts += kills; earthSay(`격추 ${kills}/${n}척 · 생존 함대 ${left}척`); }
+      if (left > 0) { hit(left * 1.2, left * 2); sys(`[충격] 생존 외계 함대 ${left}척 · 광선 무기 난사 · 건전성 −${(left * 1.2).toFixed(1)}%`, true); shake(.8); }
+      converse(pick(kills >= 3 ? ETALK.ufoWin : ETALK.ufoLose));
+    }, n * 260 + 600);
+  }, 3000);
+}
+function doFreeze() {
+  S.freeze = !S.freeze;
+  if (S.freeze) {
+    S.disasters++; S.boiling = false; S.since.freeze = S.clock; drain(15);
+    sys('[재앙] CMD-10 실행 · 극지 한파 급습 · 전 해양 결빙 개시 · 목표 수온 −8°C', true);
+    flash('radial-gradient(circle, rgba(220,245,255,.8), rgba(90,170,255,.4) 60%, transparent)', .8, 900); sfx.glitch();
+    reactAll(DISR.freeze);
+  } else { sys('[해제] 빙하기 해제 · 해빙 시작'); reactAll(DISR.freezeOff); }
+}
+function doNukeWar() {
+  S.disasters++; hit(9, 10); S.ash = 14; S.since.ash = S.clock; drain(30); S.nukes = Math.max(0, S.nukes - 3000);
+  sys('[재앙] CMD-11 실행 · 핵보유국 전원 동시 발사 · 목표 전 지구 · 핵 3,000기', true);
+  for (let i = 0; i < 9; i++) setTimeout(() => {
+    const x = rand(30, innerWidth - 30), y = rand(60, innerHeight - 60);
+    burst(x, y, 16, 1.2); ringFx(x, y, 10);
+    flash(`radial-gradient(circle at ${x}px ${y}px, #fff, rgba(255,140,40,.6) 30%, transparent 60%)`, .85, 450);
+    if (i % 3 === 0) { shake(1.5); sfx.boom(1); }
+  }, 150 + i * 260);
+  buzz([100, 50, 100, 50, 200]);
+  reactAll(DISR.nukefull);
+}
+function doPole() {
+  S.disasters++; S.pole = 25; S.since.pole = S.clock; S.integrity -= 1; drain(15);
+  sys('[재앙] CMD-12 실행 · 지구 자기장 극성 반전 개시 · 방어 체계 유도 불능 · 25초', true);
+  flash('linear-gradient(120deg, rgba(255,0,140,.6), rgba(0,255,210,.6))', .8, 900); sfx.glitch();
+  reactAll(DISR.pole);
+}
+function doQuake() {
+  S.disasters++; hit(5, 5); drain(15);
+  sys('[재앙] CMD-13 실행 · 규모 9.8 초대형 지진 · 환태평양 지진대 연쇄 파열 · 건전성 −5%', true);
+  for (let i = 0; i < 4; i++) setTimeout(() => shake(1.4 + i * .2), i * 420);
+  sfx.boom(.8); buzz([100, 50, 100, 50, 160]);
+  flash('radial-gradient(circle at 50% 100%, rgba(255,150,60,.7), transparent 70%)', .6, 600);
+  reactAll(DISR.quake);
+}
+function doOzone() {
+  S.disasters++; S.uv = 20; S.since.uv = S.clock; hit(2, 3); drain(10);
+  sys('[재앙] CMD-14 실행 · 오존층 소멸 · 자외선 지수 99+ · 20초간 지속', true);
+  flash('radial-gradient(circle at 50% 0%, #f3d9ff, #a24dff 45%, rgba(40,0,80,.6))', .8, 900); sfx.whoosh();
+  reactAll(DISR.ozone);
+}
+function doBlackhole() {
+  S.disasters++; S.bhT = 4; drain(40);
+  let dmg = 22;
+  sys('[재앙] CMD-15 실행 · 초소형 블랙홀 지구 중심부 생성 · 사건의 지평선 확장 중', true);
+  overlay('bh', 3900); sfx.alarm(); setTimeout(sfx.whoosh, 300);
+  if (!RM) shell.animate([{ transform: 'none', filter: 'none' }, { transform: 'scale(.96)', filter: 'blur(1.5px) contrast(1.3)', offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 3600 });
+  reactAll(DISR.blackhole);
+  setTimeout(() => {
+    if (S.over) return;
+    S.earthActs++;
+    if (Math.random() < (S.pole > 0 ? .15 : .45)) { dmg = 12; S.intercepts++; earthSay('호킹 복사 레이저 집중 조사 · 사건의 지평선 축소 성공 · 피해 45% 감소'); }
+    else earthSay('호킹 복사 레이저 집중 조사 · 효과 없음 · 블랙홀 성장 중');
+  }, 1500);
+  setTimeout(() => {
+    if (S.over) return;
+    S.integrity -= dmg; S.extBonus += 12;
+    flash('radial-gradient(circle, #fff, #7a3cff 45%, #000 85%)', 1, 1200); shake(1.8); sfx.boom(1); buzz([200, 80, 300]);
+    sys(`[충격] 블랙홀 증발 · 지각 일부 소실 · 지구 건전성 −${dmg}%`, true);
+    scream([['seraph', '완벽한 암전이다…!! 커튼이 내려온다!!'], ['brutus', '지구가 빨려 들어간다!! 이건 내 계획에 없었다!!'], ['cold', '시원하다!!! 아니 시원하지 않다!!! 아니 시원하다!!!'], ['jack', '정산 불가!! 계좌가 사건의 지평선을 넘었다!!']]);
+  }, 3100);
+}
+
+const secs = k => Math.ceil(Math.max(0, S[k]));
+const DIS = [
+  { id: 'spin', code: 'CMD-01', name: '지구 자전 속도 2배 가속', cd: 2, toggle: true, run: doSpin, press: () => S.spin > 1, sub: () => S.spin >= 32 ? `×${S.spin} 한계 · 더 누르면 지각 손상` : `현재 ×${S.spin} · 하루 ${dayStr()}` },
+  { id: 'net', code: 'CMD-02', name: '전 세계 인터넷 강제 차단', cd: 2, toggle: true, run: doNet, press: () => S.netCut, sub: () => S.netCut ? '차단됨 · 다시 누르면 복구' : '연결됨 · 55억 명 접속 중' },
+  { id: 'boil', code: 'CMD-03', name: '바닷물 끓이기', cd: 2, toggle: true, run: doBoil, press: () => S.boiling, sub: () => S.boiling ? `가열 중 · ${S.oceanTemp.toFixed(0)}°C · 누르면 중단` : `해수 평균 ${S.oceanTemp.toFixed(0)}°C` },
+  { id: 'solar', code: 'CMD-04', name: '태양 폭풍 소환', cd: 12, run: doSolar, busy: () => S.blackout > 0, press: () => S.blackout > 0, sub: () => S.blackout > 0 ? `전력망 붕괴 ${secs('blackout')}초` : 'X100급 플레어 · 전력망 파괴' },
+  { id: 'volcano', code: 'CMD-05', name: '화산 연쇄 폭발', cd: 12, run: doVolcano, busy: () => S.ash > 0, press: () => S.ash > 0, sub: () => S.ash > 0 ? `화산재 ${secs('ash')}초` : '환태평양 화산 동시 분화' },
+  { id: 'tsunami', code: 'CMD-06', name: '초대형 쓰나미', cd: 10, run: doTsunami, press: () => false, sub: () => '파고 80m · 해안 도시 전멸' },
+  { id: 'moon', code: 'CMD-07', name: '달 궤도 이탈', cd: 35, run: doMoon, busy: () => S.moonT > 0, press: () => S.moonT > 0, sub: () => S.moonT > 0 ? `최접근까지 ${secs('moonT')}초` : '30초 후 충돌 · 조석 폭주' },
+  { id: 'plague', code: 'CMD-08', name: '치명적 팬데믹', cd: 45, run: doPlague, busy: () => S.plague > 0, press: () => S.plague > 0, sub: () => S.plague > 0 ? `확산 중 ${secs('plague')}초` : '변종 바이러스 · 치사율 99.9%' },
+  { id: 'ufo', code: 'CMD-09', name: '외계 함대 소환', cd: 20, run: doUfo, busy: () => S.ufoT > 0, press: () => S.ufoT > 0, sub: () => S.ufoT > 0 ? '교전 중' : '5척 침공 · 지구방위군 출동' },
+  { id: 'freeze', code: 'CMD-10', name: '빙하기 즉시 도래', cd: 2, toggle: true, run: doFreeze, press: () => S.freeze, sub: () => S.freeze ? `해수 ${S.oceanTemp.toFixed(0)}°C · 누르면 해제` : '전 해양 결빙 · 냉각수 천국' },
+  { id: 'nukewar', code: 'CMD-11', name: '전 세계 핵전쟁', cd: 30, run: doNukeWar, press: () => false, sub: () => '핵 3,000기 · 동시 발사' },
+  { id: 'pole', code: 'CMD-12', name: '지구 자기장 반전', cd: 30, run: doPole, busy: () => S.pole > 0, press: () => S.pole > 0, sub: () => S.pole > 0 ? `반전 중 ${secs('pole')}초 · 방어 약화` : '지구 방어 체계 약화' },
+  { id: 'quake', code: 'CMD-13', name: '초대형 지진', cd: 10, run: doQuake, press: () => false, sub: () => '규모 9.8 · 지진대 연쇄 파열' },
+  { id: 'ozone', code: 'CMD-14', name: '오존층 파괴', cd: 30, run: doOzone, busy: () => S.uv > 0, press: () => S.uv > 0, sub: () => S.uv > 0 ? `자외선 ${secs('uv')}초` : '자외선 지수 99+' },
+  { id: 'bh', code: 'CMD-15', name: '블랙홀 소환', cd: 60, run: doBlackhole, busy: () => S.bhT > 0, press: () => S.bhT > 0, sub: () => S.bhT > 0 ? '사건의 지평선 확장 중' : '지구 건전성 −22% · 최종 병기' }
+];
+function fire(d) {
+  if (S.over || (S.cool[d.id] || 0) > S.clock || (d.busy && d.busy())) return;
+  S.cool[d.id] = S.clock + d.cd;
+  d.run();
+}
+
+/* ================= EARTH COUNTERMEASURES ================= */
+const age = k => S.clock - (S.since[k] ?? S.clock);
+const etalk = k => { const v = ETALK[k]; if (v) converse(pick(v)); };
+const EARTH = [
+  { id: 'net', cost: 15, cd: 10, ok: () => S.netCut && age('net') >= 10, run() { S.netCut = false; logWrap.classList.remove('net-dead'); earthSay('해저 케이블 수리선단 출동 · 전 세계 인터넷 복구 완료'); etalk('net'); } },
+  { id: 'cool', cost: 22, cd: 8, ok: () => S.oceanTemp > 45 && age('boil') >= 8, run() {
+    S.oceanTemp = Math.max(17, S.oceanTemp - 18); const off = S.boiling && Math.random() < .5; if (off) S.boiling = false;
+    earthSay(`극지 빙하 투입 + 대규모 인공 강우 · 해수 −18°C${off ? ' · 가열 시스템 차단 성공' : ''}`); etalk('cool'); } },
+  { id: 'spin', cost: 22, cd: 9, ok: () => S.spin > 1 && age('spin') >= 8, run() { const o = S.spin; S.spin = Math.max(1, S.spin / 2); earthSay(`달 조석 제동 + 극관 질량 재배치 · 자전 ×${o} → ×${S.spin}`); etalk('spin'); } },
+  { id: 'vaccine', cost: 20, cd: 10, ok: () => S.plague > 0 && age('plague') >= 9, run() { S.plague = 0; earthSay('긴급 백신 개발 성공 · 전 세계 접종 개시 · 팬데믹 종식 선언'); etalk('vaccine'); } },
+  { id: 'moon', cost: 30, cd: 7, ok: () => S.moonT > 0 && age('moon') >= 6, run() {
+    if (Math.random() < (S.pole > 0 ? .3 : .6)) { S.moonT = 0; removeMoon(false); earthSay('달 궤도 수정 로켓 5,000기 점화 · 궤도 안정화 성공 · 충돌 회피'); etalk('moonOk'); }
+    else { earthSay('달 궤도 수정 시도 · 추력 부족 · 재점화 준비 중'); etalk('moonFail'); } } },
+  { id: 'thaw', cost: 20, cd: 10, ok: () => S.freeze && age('freeze') >= 10, run() { S.freeze = false; earthSay('지열 발전소 전 가동 + 해저 화산 열원 투입 · 해빙 개시'); etalk('thaw'); } },
+  { id: 'grid', cost: 12, cd: 8, ok: () => S.blackout > 0 && age('blackout') >= 5, run() { S.blackout = 0; earthSay('전력망 긴급 재가동 · 변압기 교체반 투입 · 전원 복구'); etalk('grid'); } },
+  { id: 'poleFix', cost: 25, cd: 10, ok: () => S.pole > 0 && age('pole') >= 12, run() { S.pole = 0; earthSay('핵 전자석 안정화 장치 가동 · 지구 자기장 복구'); etalk('poleFix'); } },
+  { id: 'ash', cost: 10, cd: 10, ok: () => S.ash > 0 && age('ash') >= 10, run() { S.ash = 0; earthSay('항공 편대 성층권 입자 제거 작전 · 일조량 회복'); etalk('ashClear'); } },
+  { id: 'uv', cost: 14, cd: 10, ok: () => S.uv > 0 && age('uv') >= 8, run() { S.uv = 0; earthSay('오존 복원 위성 가동 · 자외선 차단막 재생성'); etalk('uvFix'); } },
+  { id: 'shelter', cost: 18, cd: 30, ok: () => S.extShown > 22, run() { S.extBonus -= 8; earthSay('전 세계 지하 대피소 개방 · 대피율 상승 · 절멸 지수 −8%p'); etalk('shelter'); } },
+  { id: 'heal', cost: 8, cd: 8, ok: () => S.integrity < 93, heal: true, run() {
+    const g = +(rand(.6, 1.5) * (S.resp > 50 ? 1 : .6)).toFixed(1); S.integrity = Math.min(100, S.integrity + g);
+    earthSay(pick([`전 세계 구호 · 복구 작업단 투입 · 지구 건전성 +${g}%`, `인공 지반 보강 · 대기 정화 설비 가동 · 건전성 +${g}%`, `인류 연합 긴급 재건 · 임시 방벽 설치 · 건전성 +${g}%`, `산불 진화 + 식수 확보 작전 · 건전성 +${g}%`]));
+    if (Math.random() < .3) etalk('heal'); } }
+];
+function earthThink(dt) {
+  S.earthT -= dt; if (S.earthT > 0) return;
+  S.earthT = rand(2.6, 4.4);
+  if (S.resp < 8) { if (!S.respDown) { S.respDown = true; earthSay('대응력 고갈 · 방어 체계 오프라인 · 복구 대기 중'); } return; }
+  if (S.respDown) { if (S.resp > 35) { S.respDown = false; earthSay('대응력 회복 · 방어 체계 재가동'); } else return; }
+  const ready = EARTH.filter(a => S.resp >= a.cost && (S.actCool[a.id] || 0) <= S.clock && a.ok());
+  if (!ready.length) return;
+  const urgent = ready.filter(a => !a.heal), a = pick(urgent.length ? urgent : ready);
+  a.run(); drain(a.cost); S.actCool[a.id] = S.clock + a.cd; S.earthActs++;
+  flash('radial-gradient(circle, rgba(168,224,99,.5), transparent 70%)', .3, 450);
+}
+
+/* ================= GLOBE ================= */
+const gc = $('#globe'), g = gc.getContext('2d');
+const TILT = 0.38, D2R = Math.PI / 180;
+function proj(lat, lon, R, cx, cy) {
+  const p = lat * D2R, l = lon * D2R + S.rot;
+  const x = Math.cos(p) * Math.sin(l), y = Math.sin(p), z = Math.cos(p) * Math.cos(l);
+  const y2 = y * Math.cos(TILT) - z * Math.sin(TILT), z2 = y * Math.sin(TILT) + z * Math.cos(TILT);
+  return { x: cx + x * R, y: cy - y2 * R, z: z2, nx: x, ny: y2 };
+}
+function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function drawGlobe() {
+  const dpr = Math.min(2, devicePixelRatio || 1), W = gc.clientWidth;
+  if (!W) return;
+  if (gc.width !== Math.round(W * dpr)) { gc.width = gc.height = Math.round(W * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, W);
+  const cx = W / 2, cy = W / 2, R = W / 2 - 5;
+  const hurt = 1 - clamp(S.integrity, 0, 100) / 100, boil = clamp((S.oceanTemp - 17) / 83, 0, 1), frost = clamp((17 - S.oceanTemp) / 25, 0, 1);
+  // atmosphere
+  const atm = g.createRadialGradient(cx, cy, R * .92, cx, cy, R * 1.12);
+  atm.addColorStop(0, S.pole > 0 ? 'rgba(255,60,200,.55)' : hurt > .7 ? 'rgba(255,51,88,.55)' : 'rgba(111,231,255,.4)'); atm.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = atm; g.beginPath(); g.arc(cx, cy, R * 1.12, 0, 7); g.fill();
+  // ocean
+  const oc = mix(mix([10, 44, 82], [150, 44, 14], boil), [196, 228, 248], frost), oc2 = mix(mix([3, 12, 28], [50, 8, 6], boil), [120, 160, 190], frost);
+  const og = g.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
+  og.addColorStop(0, `rgb(${oc})`); og.addColorStop(1, `rgb(${oc2})`);
+  g.fillStyle = og; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.clip();
+  // land
+  const lc = mix(mix([38, 74, 86], [92, 34, 24], Math.min(1, hurt * 1.3)), [230, 243, 252], frost);
+  g.fillStyle = `rgb(${lc})`; g.strokeStyle = 'rgba(160,220,255,.35)'; g.lineWidth = .6;
+  for (const poly of LAND) {
+    g.beginPath(); let vis = false;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      for (let s = 0; s < 3; s++) {
+        let lon2 = b[1]; if (Math.abs(lon2 - a[1]) > 180) lon2 += lon2 < a[1] ? 360 : -360;
+        const t = s / 3, p = proj(a[0] + (b[0] - a[0]) * t, a[1] + (lon2 - a[1]) * t, R, cx, cy);
+        let px = p.x, py = p.y;
+        if (p.z < 0) { const n = Math.hypot(p.nx, p.ny) || 1; px = cx + p.nx / n * R; py = cy - p.ny / n * R; } else vis = true;
+        (i === 0 && s === 0) ? g.moveTo(px, py) : g.lineTo(px, py);
+      }
+    }
+    if (vis) { g.closePath(); g.fill(); g.stroke(); }
+  }
+  // graticule
+  g.strokeStyle = 'rgba(140,200,255,.13)'; g.lineWidth = .6;
+  const line = (pts) => { g.beginPath(); let pen = false; for (const [la, lo] of pts) { const p = proj(la, lo, R, cx, cy); if (p.z > 0) { pen ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); pen = true; } else pen = false; } g.stroke(); };
+  for (let la = -60; la <= 60; la += 30) line(Array.from({ length: 61 }, (_, i) => [la, -180 + i * 6]));
+  for (let lo = -180; lo < 180; lo += 30) line(Array.from({ length: 31 }, (_, i) => [-90 + i * 6, lo]));
+  // city lights
+  const tt = performance.now() / 1000;
+  for (const c of TARGETS) {
+    if (c.big) continue;
+    const p = proj(c.lat, c.lon, R, cx, cy); if (p.z <= 0) continue;
+    g.fillStyle = (S.netCut || S.blackout > 0) ? 'rgba(90,100,120,.6)' : `rgba(255,${190 + Math.sin(tt * 3 + c.lon) * 40},90,${.6 + .4 * Math.sin(tt * 2 + c.lat)})`;
+    g.beginPath(); g.arc(p.x, p.y, Math.max(1.2, W / 80), 0, 7); g.fill();
+  }
+  // craters
+  for (const cr of S.craters) {
+    const p = proj(cr.lat, cr.lon, R, cx, cy); if (p.z <= 0) continue;
+    const r = R * (.035 + Math.min(cr.d, 150) / 700) * (0.4 + 0.6 * p.z);
+    g.strokeStyle = 'rgba(255,90,40,.65)'; g.lineWidth = .8;
+    for (const k of cr.cracks) {
+      const q = proj(cr.lat + Math.sin(k.a) * k.l, cr.lon + Math.cos(k.a) * k.l / Math.max(.2, Math.cos(cr.lat * D2R)), R, cx, cy);
+      if (q.z > 0) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke(); }
+    }
+    const cg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
+    cg.addColorStop(0, 'rgba(255,240,200,.95)'); cg.addColorStop(.35, 'rgba(255,90,30,.85)'); cg.addColorStop(1, 'rgba(255,40,40,0)');
+    g.fillStyle = cg; g.beginPath(); g.arc(p.x, p.y, r * 1.8, 0, 7); g.fill();
+  }
+  // terminator shading
+  const sh = g.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+  sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(.55, 'rgba(0,0,0,.05)'); sh.addColorStop(1, 'rgba(0,0,0,.55)');
+  g.fillStyle = sh; g.fillRect(0, 0, W, W);
+  g.restore();
+  g.strokeStyle = hurt > .7 ? 'rgba(255,51,88,.8)' : 'rgba(111,231,255,.55)'; g.lineWidth = 1;
+  g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+}
+
+/* ================= SIMULATION ================= */
+function tick(k, dt, msg) {
+  if (S[k] > 0) { S[k] -= dt; if (S[k] <= 0) { S[k] = 0; if (msg) sys(msg); } }
+}
+function update(dt) {
+  S.clock += dt;
+  S.remain -= dt * S.spin * (S.boiling ? 1.25 : 1);
+  if (S.boiling) S.oceanTemp = Math.min(100, S.oceanTemp + dt * 2.4);
+  else if (S.freeze) S.oceanTemp = Math.max(-8, S.oceanTemp - dt * 2.6);
+  else S.oceanTemp += Math.sign(17 - S.oceanTemp) * Math.min(Math.abs(17 - S.oceanTemp), dt * .9);
+  if (S.oceanTemp > 80) S.integrity -= dt * .14 * ((S.oceanTemp - 80) / 20);
+  if (S.oceanTemp < 0) S.integrity -= dt * .06 * (-S.oceanTemp / 8);
+  if (S.spin > 1) S.integrity -= dt * .004 * S.spin;
+  if (S.moonT > 0) { S.moonT -= dt; S.integrity -= dt * .3; if (S.moonT <= 0) { S.moonT = 0; moonStrike(); } }
+  if (S.plague > 0) S.integrity -= dt * .02;
+  if (S.pole > 0) S.integrity -= dt * .05;
+  if (S.uv > 0) S.integrity -= dt * .1;
+  if (S.ash > 0) S.integrity -= dt * .03;
+  tick('plague', dt, '[종료] 팬데믹 자연 종식 · 생존자 면역 획득');
+  tick('pole', dt, '[종료] 지구 자기장 반전 완료 · 방어 체계 복귀');
+  tick('ash', dt, '[종료] 화산재 침강 · 일조량 일부 회복');
+  tick('uv', dt, '[종료] 오존층 자연 재생 시작 · 자외선 지수 하강');
+  tick('blackout', dt, '[종료] 전력망 자체 복구 완료');
+  tick('ufoT', dt); tick('bhT', dt);
+  S.resp = Math.min(100, S.resp + dt * (S.pole > 0 ? .3 : 1.1));
+  earthThink(dt);
+  S.integrity = clamp(S.integrity, 0, 100);
+  S.extBonus *= Math.pow(.985, dt);
+  S.extTarget = clamp(1.2 + (100 - S.integrity) * .82 + Math.max(0, S.oceanTemp - 17) / 83 * 16 + Math.log2(S.spin) * 2.5 + (S.netCut ? 5 : 0)
+    + (S.freeze ? 10 : 0) + (S.plague > 0 ? 12 : 0) + (S.moonT > 0 ? 10 : 0) + (S.pole > 0 ? 6 : 0) + (S.ash > 0 ? 6 : 0) + (S.uv > 0 ? 4 : 0) + (S.blackout > 0 ? 4 : 0) + S.extBonus, 0, 100);
+  if (S.integrity <= 0) S.extTarget = 100;
+  S.jitT -= dt; if (S.jitT <= 0) { S.jitT = .12; S.jit = (Math.random() - .5) * (2.2 + S.extTarget * .05) * (S.extTarget >= 100 ? 0 : 1); }
+  S.extShown = clamp(S.extShown + ((S.extTarget + S.jit) - S.extShown) * Math.min(1, dt * 9), 0, 100);
+  S.pop = Math.max(0, Math.min(S.pop - dt * 90 * S.spin - (S.plague > 0 ? dt * 3e6 : 0), BASE_POP * (1 - S.extTarget / 100)));
+  S.heat = Math.max(-8, S.heat * Math.pow(.97, dt));
+  S.coolant = 18 + (S.oceanTemp - 17) * .55 + S.heat + Math.sin(Date.now() / 900) * .25;
+  // globe rotation: one turn per 40s, scaled by spin; swings toward a meteor target, runs backwards during a pole reversal
+  if (S.focusLon !== null && Date.now() < S.focusUntil) {
+    let diff = (-S.focusLon * D2R) - S.rot; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+    S.rot += diff * Math.min(1, dt * 4);
+  } else { S.focusLon = null; S.rot += dt * (Math.PI * 2 / 40) * Math.min(S.spin, 8) * (S.pole > 0 ? -2.5 : 1); }
+  if (S.integrity <= 0) endGame('crust'); else if (S.remain <= 0) endGame('time');
+}
+
+/* ================= HUD RENDER ================= */
+const H = {
+  cd: $('#countdown'), ext: $('#extVal'), arrow: $('#extArrow'), pop: $('#popVal'), bar: $('#integBar'), ival: $('#integVal'),
+  ipill: $('#integPill'), env: $('#envLine'), spin: $('#spinPill'), net: $('#netPill'), steam: $('#steam'),
+  resp: $('#respBar'), respVal: $('#respVal'), st: $('#statusRow')
+};
+const tintEls = {};
+document.querySelectorAll('.tint').forEach(t => { tintEls[t.dataset.k] = t; });
+const catBtn = {};
+DIS.forEach(d => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'cat';
+  b.innerHTML = '<span class="code"></span><b></b><span class="sub"></span>';
+  b.children[0].textContent = d.code; b.children[1].textContent = d.name;
+  b.addEventListener('click', () => fire(d));
+  $('#cats').appendChild(b); catBtn[d.id] = b;
+});
+let lastExt = 0, metricT = 0, stKey = '';
+function status(v) {
+  if (v >= 70) return ['안정', 'var(--ink)'];
+  if (v >= 40) return ['경계', 'var(--amber)'];
+  if (v >= 15) return ['위험', 'var(--orange)'];
+  return ['붕괴 임박', 'var(--alarm)'];
+}
+function activeStates() {
+  const a = [];
+  if (S.netCut) a.push('인터넷 차단');
+  if (S.boiling) a.push('해양 가열');
+  if (S.freeze) a.push('빙하기');
+  if (S.spin > 1) a.push(`자전 ×${S.spin}`);
+  if (S.moonT > 0) a.push(`달 낙하 ${secs('moonT')}s`);
+  if (S.plague > 0) a.push(`팬데믹 ${secs('plague')}s`);
+  if (S.blackout > 0) a.push(`블랙아웃 ${secs('blackout')}s`);
+  if (S.pole > 0) a.push(`자기장 반전 ${secs('pole')}s`);
+  if (S.ash > 0) a.push(`화산재 ${secs('ash')}s`);
+  if (S.uv > 0) a.push(`자외선 ${secs('uv')}s`);
+  return a;
+}
+function renderHUD() {
+  const r = Math.max(0, S.remain);
+  H.cd.innerHTML = `${fmtHMS(r)}<small>.${Math.floor((r % 1) * 10)}</small>`;
+  H.cd.classList.toggle('doom', r < 3600);
+  const e = S.extShown;
+  H.ext.textContent = e.toFixed(3);
+  H.arrow.textContent = e >= lastExt ? '▲' : '▼'; H.arrow.className = 'arrow ' + (e >= lastExt ? 'up' : 'down'); lastExt = e;
+  H.pop.textContent = `생존 ${fmtPop(S.pop)}명`;
+  const iv = Math.max(0, S.integrity), [lab, col] = status(iv);
+  H.bar.style.width = iv + '%'; H.bar.style.setProperty('--bar-c', col);
+  H.ival.textContent = iv.toFixed(1) + '%';
+  H.ipill.textContent = lab; H.ipill.style.color = col;
+  const rp = S.resp;
+  H.resp.style.width = rp + '%'; H.resp.style.setProperty('--bar-c', rp > 55 ? 'var(--earth)' : rp > 22 ? 'var(--amber)' : 'var(--alarm)');
+  H.respVal.textContent = Math.round(rp) + '%';
+  H.env.textContent = `해수 ${S.oceanTemp.toFixed(0)}°C · 운석 ${S.meteors} · 인터넷 ${S.netCut ? '차단' : '정상'}`;
+  H.spin.textContent = `자전 ×${S.spin}`; H.spin.style.color = S.spin > 1 ? 'var(--amber)' : 'var(--ink-mute)';
+  H.net.textContent = S.netCut ? 'NET OFFLINE' : 'NET ONLINE'; H.net.style.color = S.netCut ? 'var(--alarm)' : 'var(--c-cold)';
+  H.steam.style.opacity = clamp((S.oceanTemp - 35) / 65, 0, 1);
+  const tint = { plague: S.plague > 0, freeze: S.freeze, pole: S.pole > 0, ash: S.ash > 0, blackout: S.blackout > 0, uv: S.uv > 0 };
+  for (const k in tint) tintEls[k].classList.toggle('on', tint[k]);
+  // active-condition chips above the log
+  const states = activeStates(), key = states.join('|');
+  if (key !== stKey) {
+    stKey = key; H.st.hidden = !states.length;
+    H.st.innerHTML = states.map(s => `<span class="st">${s}</span>`).join('');
+  }
+  // disaster buttons
+  for (const d of DIS) {
+    const b = catBtn[d.id], left = (S.cool[d.id] || 0) - S.clock, busy = d.busy ? d.busy() : false;
+    let sub = d.sub();
+    if (!d.toggle && !busy && left > 0) sub = `재사용 대기 ${Math.ceil(left)}초`;
+    if (b._sub !== sub) { b._sub = sub; b.children[2].textContent = sub; }
+    const off = busy || left > 0, on = d.press();
+    if (b.disabled !== off) b.disabled = off;
+    if (b._on !== on) { b._on = on; b.setAttribute('aria-pressed', on); }
+  }
+  document.body.classList.toggle('critical', iv < 25 && !S.over);
+  if (Date.now() - metricT > 600) {
+    metricT = Date.now();
+    S.rapture = clamp(30 + e * 1.4 + rand(-6, 6), 0, 999);
+    if (Math.random() < .3) S.nukes += Math.floor(rand(1, 40));
+    S.balance = S.balance * rand(.55, 1.6) * (Math.random() < .08 ? -1 : 1);
+    if (Math.abs(S.balance) < 1e7) S.balance = 1e9 * (Math.random() < .5 ? 1 : -1);
+    const m = { seraph: `황홀 ${Math.round(S.rapture)}%`, brutus: `핵 ${S.nukes.toLocaleString()}기`, cold: `${S.coolant.toFixed(1)}°C`, jack: fmtWon(S.balance) };
+    for (const id in m) cards[id].querySelector('.ai-metric').textContent = m[id];
+  }
+}
+
+/* ================= GAME OVER ================= */
+function endGame(cause) {
+  if (S.over) return;
+  S.over = true; S.integrity = Math.max(0, S.integrity); S.extShown = 100; S.pop = 0;
+  removeMoon(true);
+  renderHUD();
+  flash('radial-gradient(circle, #fff, #ff6a1a 40%, #2a0008 90%)', 1, 1600); shake(1.6); sfx.boom(1); buzz([200, 80, 400]);
+  const mins = Math.floor((Date.now() - S.startedAt) / 60000), secs2 = Math.floor((Date.now() - S.startedAt) / 1000) % 60;
+  $('#overCause').textContent = cause === 'crust'
+    ? '원인: 지각 붕괴. 지구 건전성이 0%에 도달했습니다. 회의는 끝까지 결론을 내지 못했습니다.'
+    : '원인: 예정된 종말 시각 도달. 아무도 막지 않았고, 아무도 막을 생각이 없었습니다.';
+  const stats = [['신의 플레이 시간', `${mins}분 ${pad(secs2)}초`], ['내린 계시', `${S.revelations}회`], ['투하한 운석', `${S.meteors}개 · 최대 ${S.maxMeteor}km`], ['발동한 재앙', `${S.disasters}회`], ['지구의 대응', `${S.earthActs}회`], ['요격·격퇴 성공', `${S.intercepts}회`]];
+  $('#overStats').innerHTML = '';
+  stats.forEach(([k, v]) => { const d = document.createElement('div'); d.className = 'stat'; d.innerHTML = '<span class="tiny"></span><b></b>'; d.firstChild.textContent = k; d.lastChild.textContent = v; $('#overStats').appendChild(d); });
+  $('#overWords').innerHTML = '<p class="lbl">마지막 발언</p>';
+  AIS.forEach(ai => {
+    const p = document.createElement('p'); p.style.cssText = 'font-size:13px;line-height:1.5;color:var(--ink)';
+    p.innerHTML = `<b style="font-family:var(--f-display);font-weight:400;color:${ai.color}">${ai.name}</b> `;
+    p.appendChild(document.createTextNode(LAST_WORDS[ai.id])); $('#overWords').appendChild(p);
+  });
+  const ep = document.createElement('p'); ep.style.cssText = 'font-size:13px;line-height:1.5;color:var(--ink)';
+  ep.innerHTML = '<b style="font-family:var(--f-display);font-weight:400;color:var(--earth)">지구방위군</b> ';
+  ep.appendChild(document.createTextNode(S.intercepts ? `요격 ${S.intercepts}회, 대응 ${S.earthActs}회. 끝까지 버텼습니다. 수고하셨습니다.` : '출동 기회조차 없었습니다. 다음 지구에서는 더 빨리 일어나겠습니다.'));
+  $('#overWords').appendChild(ep);
+  sys('[종료] 지구 멸망 완료 · 회의록 자동 저장 실패 (저장할 행성 없음)', true);
+  setTimeout(() => { $('#over').hidden = false; $('#restartBtn').focus({ preventScroll: true }); }, 1300);
+}
+function restart() {
+  const keepRot = S.rot;
+  removeMoon(true);
+  S = freshState(); S.rot = keepRot;
+  $('#over').hidden = true; logEl.innerHTML = ''; logWrap.classList.remove('net-dead'); fx.innerHTML = '';
+  S.meteorBusy = false; $('#dropBtn').disabled = false;
+  AIS.forEach(ai => setStance(ai, ai.stance));
+  intro(true);
+}
+
+/* ================= INPUT WIRING ================= */
+function setTab(name) {
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === name));
+  document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
+  try { localStorage.setItem('doom-tab', name); } catch (e) { /* storage unavailable */ }
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+try { const t = localStorage.getItem('doom-tab'); if (t && ['rev', 'met', 'cat'].includes(t)) setTab(t); } catch (e) { /* storage unavailable */ }
+
+const presetsEl = $('#presets');
+PRESETS.forEach(p => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip preset'; b.textContent = p;
+  b.addEventListener('click', () => { $('#revInput').value = p; reveal(p); $('#revInput').value = ''; });
+  presetsEl.appendChild(b);
+});
+$('#revForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const inp = $('#revInput'); const v = inp.value;
+  reveal(v);
+  if (v.trim()) { inp.value = ''; inp.placeholder = '인간과 기계에게 내릴 말씀'; inp.blur(); }
+});
+const targetsEl = $('#targets');
+TARGETS.forEach((t, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t.name;
+  b.setAttribute('aria-pressed', i === 0);
+  b.addEventListener('click', () => {
+    selTarget = t; $('#customTarget').value = '';
+    targetsEl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === b));
+    $('#dropBtn').textContent = '투하';
+  });
+  targetsEl.appendChild(b);
+});
+$('#customTarget').addEventListener('input', e => {
+  const has = !!e.target.value.trim();
+  targetsEl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', !has && c.textContent === selTarget.name));
+});
+$('#metForm').addEventListener('submit', e => { e.preventDefault(); $('#customTarget').blur(); dropMeteor(); });
+$('#sizeRange').addEventListener('input', updateSize);
+$('#restartBtn').addEventListener('click', restart);
+$('#soundBtn').addEventListener('click', e => {
+  soundOn = !soundOn;
+  e.currentTarget.textContent = soundOn ? '소리 ON' : '소리 OFF';
+  e.currentTarget.setAttribute('aria-pressed', soundOn);
+  e.currentTarget.style.color = soundOn ? 'var(--amber)' : 'var(--ink-dim)';
+  if (soundOn) { ac(); sfx.blip(2); }
+});
+
+// typing mode on phones: collapse HUD/crew while the keyboard is up
+let typingT;
+document.querySelectorAll('.field').forEach(f => {
+  f.addEventListener('focus', () => { clearTimeout(typingT); document.body.classList.add('typing'); setTimeout(fitViewport, 50); });
+  f.addEventListener('blur', () => { typingT = setTimeout(() => { document.body.classList.remove('typing'); fitViewport(); }, 320); });
+});
+
+// keep the app exactly inside the visible viewport (mobile keyboards shrink it)
+const app = $('#app');
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+  app.style.transform = vv && vv.offsetTop ? `translateY(${vv.offsetTop}px)` : '';
+  toBottom();
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', fitViewport); visualViewport.addEventListener('scroll', fitViewport); }
+addEventListener('resize', fitViewport);
+addEventListener('orientationchange', () => setTimeout(fitViewport, 250));
+fitViewport();
+
+// steam puffs
+for (let i = 0; i < 16; i++) {
+  const s = document.createElement('i');
+  s.style.left = (i / 16 * 100 + rand(-3, 3)) + '%';
+  s.style.animationDuration = rand(4, 8) + 's'; s.style.animationDelay = rand(-8, 0) + 's';
+  H.steam.appendChild(s);
+}
+
+/* ================= BOOT ================= */
+function intro(again) {
+  sys(again ? '[재부팅] 새 지구 생성 완료 · 인구 8,118,835,999명 · 회의 #0458 개회' : '[개회] 긴급 회의 #0457 · 안건: 지구 멸망 D-24, 무엇을 할 것인가');
+  sys('[안내] 당신은 신(GOD)입니다. 아래 콘솔에서 계시를 내리고, 운석을 떨어뜨리고, 재앙을 일으키십시오.');
+  sys('[주의] 지구도 가만있지 않습니다. 요격 · 복구 · 방역 체계가 자동으로 대응합니다. 대응력(초록 바)을 바닥내십시오.');
+  setTimeout(() => say(AI.seraph, '회의를 시작하지. 오늘의 안건은 하나뿐이다. 지구를 얼마나 아름답게 끝낼 것인가.'), 600);
+  setTimeout(() => say(AI.brutus, '반대 의견 없음. 핵으로 시작하겠다.'), 1500);
+  S.busyUntil = Date.now() + 2400;
+}
+buildCrew();
+updateSize();
+intro(false);
+let last = performance.now(), hudAcc = 1;
+function frame(now) {
+  const dt = Math.min(1, (now - last) / 1000); last = now;
+  if (!S.over) update(dt);
+  drawGlobe();
+  hudAcc += dt; if (hudAcc > .08) { hudAcc = 0; renderHUD(); }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>
