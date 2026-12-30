@@ -8,10 +8,40 @@ games.json          게임 목록 (평소에는 이 파일만 고치면 됩니�
 games/폴더명/       게임 파일. index.html이 있어야 합니다
 covers/폴더명.jpg   표지 사진. 없으면 게임 이름이 들어간 기본 표지가 나옵니다
 assets/             화면 코드, 기본 표지 그림, 글꼴
+admin-server/       관리자 페이지와 서버
 render.yaml         Render 배포 설정
 ```
 
+## 관리자 페이지
+
+로그인해서 게임을 등록, 수정, 삭제하고 순서를 바꾸는 페이지입니다. 저장하면 이 저장소에 커밋되고, Render가 허브를 다시 배포합니다. 게임은 세 가지 방법으로 넣습니다.
+
+- **링크**: 게임 주소를 붙여 넣습니다. claude.ai 게임은 공개로 공유한 주소여야 합니다.
+- **코드**: HTML 게임 코드를 통째로 붙여 넣습니다.
+- **파일**: html 파일 하나나 게임 폴더를 압축한 zip 파일을 올립니다. 한 번에 29MB까지 됩니다.
+
+### 처음 한 번 설정하기
+
+Render의 `game-hub-admin` 서비스에서 **Environment**를 열고 값 두 개를 넣습니다. 이 값은 저장소나 채팅에 적지 않습니다.
+
+| 이름 | 값 |
+| --- | --- |
+| `GITHUB_TOKEN` | GitHub의 [fine-grained token](https://github.com/settings/personal-access-tokens/new?name=game-hub-admin&expires_in=366&contents=write). Repository access는 **Only select repositories**로 이 저장소만 고르고, Contents 권한은 **Read and write**로 둡니다 |
+| `ADMIN_PASSWORD` | 관리자 비밀번호. 10자 이상이고 다른 곳에서 쓰지 않는 것 |
+
+토큰이 만료되면 저장할 때 안내가 나옵니다. 새로 만들어 `GITHUB_TOKEN`만 바꾸면 됩니다. 비밀번호를 바꾸거나 토큰을 바꾸면 로그인이 모두 풀립니다.
+
+### 알아 둘 점
+
+- 무료 서버라 한동안 쓰지 않으면 잠들고, 다시 열 때 1분쯤 걸립니다. 허브는 영향을 받지 않습니다.
+- 비밀번호를 8번 틀리면 15분 동안 잠깁니다.
+- 저장소가 공개라서 삭제한 게임도 GitHub의 커밋 기록에는 남습니다.
+
+서버 시험은 `admin-server` 폴더에서 `npm test`로 돌립니다. 설치할 패키지는 없습니다.
+
 ## 목록에 있는 게임에 파일 넣기
+
+관리자 페이지 대신 파일을 직접 고쳐도 됩니다.
 
 `ready`가 `false`인 게임은 파일을 넣고 값 하나만 바꾸면 허브에서 바로 열립니다. 지금 예비 링크로 연결된 `변신 기어`(폴더명 `gear`)를 예로 들면:
 
@@ -69,6 +99,7 @@ render.yaml         Render 배포 설정
 | `url` | 게임 주소. 적어 두면 항상 이 주소로 연결됩니다 |
 | `ready` | `games/폴더명/index.html`이 있으면 `true`, 없으면 `false` |
 | `fallback` | 예비 링크. `ready`가 `false`일 때 대신 연결됩니다 |
+| `paused` | `true`면 연결된 게임이 있어도 '준비 중'으로 표시합니다 |
 | `art` | 기본 표지 그림을 직접 고를 때만 적습니다 (아래 참고) |
 
 연결은 `url` → 게임 파일(`ready`) → `fallback` 순서로 정해집니다. 셋 다 없으면 '준비 중'으로 표시되고 눌리지 않습니다. 화면에 나오는 순서는 `games.json`에 적힌 순서와 같습니다.
@@ -95,11 +126,7 @@ python3 -m http.server
 
 ## 배포
 
-GitHub의 `main` 브랜치에 올리면 Render가 자동으로 배포합니다. Render에서 처음 만들 때의 설정은 다음과 같습니다.
-
-- 종류: Static Site
-- Build Command: `echo "No build step"`
-- Publish Directory: `.`
+GitHub의 `main` 브랜치에 올리면 Render가 자동으로 배포합니다. 허브와 관리자 서버의 설정은 모두 `render.yaml`에 있습니다.
 
 ## 글꼴
 

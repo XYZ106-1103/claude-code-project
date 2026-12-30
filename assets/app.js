@@ -24,9 +24,10 @@ function webUrl(value) {
   }
 }
 
-// 주소 > 게임 파일 > 예비 링크 순서. 아무것도 없으면 null(준비 중).
+// 주소 > 게임 파일 > 예비 링크 순서. 아무것도 없거나 paused면 null(준비 중).
 // server는 잠들 수 있는 onrender.com 서버일 때만 채워집니다.
 function findLink(game) {
+  if (game.paused === true) return null;
   if (game.ready === true && !game.url) {
     return { href: `games/${encodeURIComponent(game.id)}/index.html`, server: null };
   }
