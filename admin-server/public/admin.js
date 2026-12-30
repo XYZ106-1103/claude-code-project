@@ -198,14 +198,16 @@ async function route() {
   }
 
   shownHash = hash;
-  if (!$('banner').classList.contains('is-busy')) $('banner').hidden = true;
   const edit = hash.match(/^#edit\/(.+)$/);
   const game = edit && games.find((item) => item.id === decodeURIComponent(edit[1]));
   const isForm = hash === '#new' || Boolean(game);
   $('list-view').hidden = isForm;
   $('edit-view').hidden = !isForm;
-  if (isForm) openForm(game ?? null);
-  else showList();
+  if (isForm) {
+    // 지난 저장 알림은 다음 작업을 시작할 때 치웁니다. 목록으로 돌아올 때는 방금 띄운 알림이라 남겨 둡니다.
+    if (!$('banner').classList.contains('is-busy')) $('banner').hidden = true;
+    openForm(game ?? null);
+  } else showList();
   scrollTo(0, 0);
 }
 
