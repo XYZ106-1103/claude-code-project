@@ -1,0 +1,184 @@
+/* 기본 표지의 색과 움직임 */
+
+.cover {
+  --f: #465a73;
+  --m: #64799a;
+  --d: #35465b;
+  --l: #dde5ee;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius);
+  background: var(--f);
+  color: var(--l);
+  container-type: inline-size;
+}
+
+.tone-slate { --f: #465a73; --m: #647a95; --d: #35465b; --l: #dde5ee; }
+.tone-pine  { --f: #3d5b56; --m: #5b7c75; --d: #2d4642; --l: #dbe7e1; }
+.tone-clay  { --f: #86604f; --m: #a47d6b; --d: #6a493b; --l: #f1e3da; }
+.tone-moss  { --f: #626b4d; --m: #808a69; --d: #4b533a; --l: #e8ebda; }
+.tone-plum  { --f: #5b5267; --m: #7a7089; --d: #453d4f; --l: #e6e1ea; }
+.tone-stone { --f: #77736a; --m: #979286; --d: #5c5951; --l: #f1efe9; }
+.tone-night { --f: #303843; --m: #505c6b; --d: #21272f; --l: #dbe0e6; }
+.tone-wine  { --f: #6d494e; --m: #8c676b; --d: #54373b; --l: #eee0e1; }
+
+/* 준비 중: 아직 색을 입히지 않은 밑그림 */
+.is-waiting .cover {
+  --f: #f3f5f6;
+  --m: #e1e5e8;
+  --d: #d5dadf;
+  --l: #fff;
+  color: #7a848d;
+}
+
+.cover > svg,
+.cover > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.cover img {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+
+.cover img.is-loaded { opacity: 1; }
+.has-photo > svg, .has-photo > .cover-title { opacity: 0; transition: opacity 0s .35s; }
+.is-waiting .cover img.is-loaded { opacity: .45; filter: grayscale(1); }
+
+.cover-title {
+  position: absolute;
+  left: 6cqi;
+  bottom: 5.4cqi;
+  max-width: 74cqi;
+  font-size: 9.6cqi;
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -.02em;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.cover-title.is-long { font-size: 8cqi; }
+
+/* 움직임. 화면 밖에 있을 때는 app.js가 .is-playing을 떼어 멈춥니다. */
+.cover [class^="a-"], .cover [class^="b-"] {
+  animation-play-state: paused;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.is-playing .cover [class^="a-"], .is-playing .cover [class^="b-"],
+.cover.is-playing [class^="a-"], .cover.is-playing [class^="b-"] {
+  animation-play-state: running;
+}
+
+.a-zone { animation: zone 9s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes zone { 0%, 8% { transform: scale(1.35); } 38%, 50% { transform: scale(.8); } 80%, 92% { transform: scale(.36); } 100% { transform: scale(1.35); } }
+
+.a-drop { animation: drop 4.2s ease-out infinite; }
+@keyframes drop { 0% { transform: translateY(-46px) scale(1.8); opacity: 0; } 25% { opacity: 1; } 70%, 90% { transform: none; opacity: 1; } 100% { opacity: 0; } }
+
+.a-gate { animation: gate 2.7s ease-in-out infinite alternate; }
+@keyframes gate { from { transform: none; } to { transform: translateY(5px); } }
+
+.a-drive-x { animation: drive-x 6s linear infinite; }
+@keyframes drive-x { to { transform: translateX(320px); } }
+.a-drive-y { animation: drive-y 5s linear infinite; }
+@keyframes drive-y { to { transform: translateY(290px); } }
+
+.a-weld { animation: weld 5.5s cubic-bezier(.5, 0, .2, 1) infinite; }
+@keyframes weld { 0%, 62%, 100% { transform: none; } 12%, 24% { transform: translate(var(--x), var(--y)); } 42% { transform: none; } }
+
+.a-disc { animation: disc 20s linear infinite; }
+@keyframes disc { to { stroke-dashoffset: -696; } }
+
+.a-bot > * { animation-duration: 6s; animation-timing-function: cubic-bezier(.65, 0, .2, 1); animation-iteration-count: infinite; }
+.b-body { animation-name: b-body; }
+.b-top { animation-name: b-top; }
+.b-l { animation-name: b-l; }
+.b-r { animation-name: b-r; }
+.b-arm1 { animation-name: b-arm1; }
+.b-arm2 { animation-name: b-arm2; }
+@keyframes b-body { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translateY(-38px) scale(.56, 1.4); } }
+@keyframes b-top { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translate(2px, -44px) scale(.7, .84); } }
+@keyframes b-l { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translate(13px, -10px) scale(.76, 1.8); } }
+@keyframes b-r { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translate(-13px, -10px) scale(.76, 1.8); } }
+@keyframes b-arm1 { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translate(14px, -32px) scale(1, 2.5); } }
+@keyframes b-arm2 { 0%, 32%, 92%, 100% { transform: none; } 44%, 80% { transform: translate(-9px, -46px) scale(2.2, 1.4); } }
+
+.a-army-l { animation: army-l 4s cubic-bezier(.7, 0, .3, 1) infinite; }
+@keyframes army-l { 0%, 20%, 100% { transform: none; } 50% { transform: translateX(13px); } 58% { transform: translateX(6px); } 70% { transform: translateX(9px); } }
+.a-army-r { animation: army-r 4s cubic-bezier(.7, 0, .3, 1) infinite; }
+@keyframes army-r { 0%, 20%, 100% { transform: none; } 50% { transform: translateX(-11px); } 58% { transform: translateX(6px); } 70% { transform: translateX(3px); } }
+
+.a-match { animation: match 3.6s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes match { 0%, 50%, 100% { transform: none; } 60% { transform: scale(1.22); } 72%, 80% { transform: scale(0); } 92% { transform: scale(1.06); } }
+
+.a-wind { animation: wind 1.9s linear infinite; }
+@keyframes wind { to { transform: translateX(-520px); } }
+.a-hover { animation: hover 3s ease-in-out infinite alternate; }
+@keyframes hover { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
+
+.a-sun { animation: sun 11s ease-in-out infinite alternate; }
+@keyframes sun { from { transform: translate(-26px, 16px); } to { transform: translate(34px, -12px); } }
+
+.a-flame { animation: flame 1.7s ease-in-out infinite alternate; }
+.cover .a-flame { transform-origin: 50% 100%; }
+@keyframes flame { from { transform: scale(1, .95) skewX(-2deg); } to { transform: scale(.95, 1.04) skewX(3deg); } }
+.a-ember { animation: ember 4s linear infinite; }
+@keyframes ember { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(14px, -160px) rotate(160deg); opacity: 0; } }
+
+.a-cog { animation: spin 40s steps(80) infinite; }
+.a-key { animation: key 5s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes key { 0%, 10% { transform: scaleX(1); } 30% { transform: scaleX(-1); } 50% { transform: scaleX(1); } 70% { transform: scaleX(-1); } 90%, 100% { transform: scaleX(1); } }
+
+.cover .a-sweep { transform-box: view-box; transform-origin: 222px 86px; }
+.a-sweep { animation: spin 6s linear infinite; }
+.a-blip { animation: blip 6s ease-out infinite; }
+@keyframes blip { 0% { opacity: 0; } 4% { opacity: 1; } 55%, 100% { opacity: .15; } }
+
+.a-window { animation: window 9s steps(1) infinite; }
+@keyframes window { 0%, 100% { opacity: 1; } 55% { opacity: .12; } 80% { opacity: 1; } }
+
+.a-cube { animation: cube 6s cubic-bezier(.6, 0, .3, 1) infinite alternate; }
+@keyframes cube { from { transform: translateY(-14px) scale(.5); } to { transform: translateY(18px) scale(1.7); } }
+
+.cover .a-lap { transform-box: view-box; transform-origin: 0 0; }
+.a-lap { animation: lap 9s linear infinite; }
+@keyframes lap { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+.a-star { animation: star 4.8s ease-in-out infinite; }
+@keyframes star { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+.a-lamp { animation: lamp 5s ease-in-out infinite alternate; }
+@keyframes lamp { from { opacity: .75; } to { opacity: 1; } }
+
+.a-belt-l { animation: belt-l 8s linear infinite; }
+.a-belt-r { animation: belt-r 8s linear infinite; }
+@keyframes belt-l { to { transform: translateX(-162px); } }
+@keyframes belt-r { from { transform: translateX(-162px); } to { transform: none; } }
+
+.a-tick { animation: tick 24s linear infinite; }
+@keyframes tick { 0%, 8% { stroke: var(--l); } 14%, 100% { stroke: var(--m); } }
+.cover .a-hand { transform-box: view-box; transform-origin: 226px 78px; }
+.a-hand { animation: hand 24s steps(24) infinite; }
+@keyframes hand { from { transform: rotate(90deg); } to { transform: rotate(450deg); } }
+
+.cover .a-zoom { transform-box: view-box; transform-origin: 0 0; }
+.a-zoom { animation: zoom 12s linear infinite; }
+@keyframes zoom {
+  0% { transform: scale(.04) rotate(0deg); }
+  25% { transform: scale(.12) rotate(22deg); }
+  50% { transform: scale(.42) rotate(45deg); }
+  75% { transform: scale(1.4) rotate(67deg); }
+  100% { transform: scale(4.6) rotate(90deg); }
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cover [class^="a-"], .cover [class^="b-"] { animation-play-state: paused !important; }
+}

@@ -1,0 +1,159 @@
+{
+  "games": [
+    {
+      "id": "island",
+      "title": "최후의 섬",
+      "genre": "배틀로얄",
+      "desc": "100명이 강하하는 섬에서 살아남기. 친구 3명까지 초대",
+      "multiplayer": true,
+      "url": "https://last-island-1e8x.onrender.com"
+    },
+    {
+      "id": "dungeon",
+      "title": "블록 던전: 시프트의 균열",
+      "genre": "던전 RPG",
+      "desc": "끌려간 주민을 구하고 균열의 군주 쓰러뜨리기",
+      "multiplayer": true,
+      "url": "https://block-dungeon-mp.onrender.com"
+    },
+    {
+      "id": "nextcity",
+      "title": "NEXT CITY 3D",
+      "genre": "오픈월드",
+      "desc": "범죄를 저지르거나 시민으로 살아가는 도시 게임",
+      "multiplayer": true,
+      "url": "https://next-city-3d.onrender.com"
+    },
+    {
+      "id": "scrapheart",
+      "title": "고철의 심장",
+      "genre": "성장 액션",
+      "desc": "0.8m 로봇이 고철을 몸에 용접하며 강해지는 게임",
+      "multiplayer": true,
+      "url": "https://scrapheart.onrender.com"
+    },
+    {
+      "id": "arena",
+      "title": "특이점 아레나",
+      "genre": "FPS",
+      "desc": "블랙홀 앞 우주정거장에서 벌이는 5분 총싸움",
+      "multiplayer": true,
+      "url": "https://claude.ai/artifact/LWMogQd9pxZuECsQ172JBX"
+    },
+    {
+      "id": "gear",
+      "title": "변신 기어",
+      "genre": "액션",
+      "desc": "자동차와 로봇을 오가며 싸우기",
+      "ready": false,
+      "fallback": "https://claude.ai/artifact/GDCJLvaduYvkWZVrkVz3h4"
+    },
+    {
+      "id": "battle",
+      "title": "Ultimate Battle Simulator",
+      "genre": "액션",
+      "desc": "8개 세력 34종 유닛의 물리 전투",
+      "ready": false,
+      "fallback": "https://claude.ai/artifact/Aheb5xWzX4omiJLkD3YVMg"
+    },
+    {
+      "id": "kings",
+      "title": "킹스 퍼즐",
+      "genre": "퍼즐",
+      "desc": "보석 세 개를 맞추는 매치3",
+      "ready": false,
+      "fallback": "https://claude.ai/artifact/QG4hwAfd7kEMoh5b5j8wsD"
+    },
+    {
+      "id": "metamorph",
+      "title": "메타모프 제로",
+      "genre": "액션",
+      "desc": "차량과 로봇을 오가며 도시 질주",
+      "ready": false
+    },
+    {
+      "id": "fantasy",
+      "title": "Fantasy World",
+      "genre": "RPG",
+      "desc": "3D 오픈월드 액션 RPG",
+      "ready": false
+    },
+    {
+      "id": "ash",
+      "title": "잿빛 성소",
+      "genre": "RPG",
+      "desc": "화염 마법으로 적을 태우고 장비 모으기",
+      "ready": false
+    },
+    {
+      "id": "windup",
+      "title": "WINDUP",
+      "genre": "공포",
+      "desc": "메리윈드 장난감 공장 탈출",
+      "ready": false
+    },
+    {
+      "id": "abyss",
+      "title": "심연의 추격자",
+      "genre": "공포",
+      "desc": "상어와 크라켄을 피해 블랙박스 5개 회수",
+      "ready": false
+    },
+    {
+      "id": "neoncity",
+      "title": "네온시티 라이프 3D",
+      "genre": "도시",
+      "desc": "일하고, 운전하고, 쫓기는 도시 생활",
+      "ready": false
+    },
+    {
+      "id": "perspective",
+      "title": "원근의 방",
+      "genre": "퍼즐",
+      "desc": "착시로 물건 크기를 바꾸는 퍼즐",
+      "ready": false
+    },
+    {
+      "id": "kart",
+      "title": "터보 카트 레이싱",
+      "genre": "레이싱",
+      "desc": "카트로 트랙 달리기",
+      "ready": false
+    },
+    {
+      "id": "forest",
+      "title": "별빛 숲의 쉼터",
+      "genre": "생활·제작",
+      "desc": "광석을 캐고 만드는 힐링 판타지",
+      "ready": false
+    },
+    {
+      "id": "factory",
+      "title": "심층부 자동화 공장",
+      "genre": "생활·제작",
+      "desc": "지하 30층 컨베이어 공장",
+      "ready": false
+    },
+    {
+      "id": "d24",
+      "title": "D-24 종말 회의실",
+      "genre": "시뮬레이션",
+      "desc": "지구 멸망까지 24시간, 재난 통제",
+      "ready": false
+    },
+    {
+      "id": "cosmos",
+      "title": "COSMOS SANDBOX",
+      "genre": "체험",
+      "desc": "블랙홀 중력 시뮬레이터",
+      "ready": false
+    },
+    {
+      "id": "zoom",
+      "title": "무한 확대 우주",
+      "genre": "체험",
+      "desc": "끝없이 확대되는 우주 그림",
+      "ready": false
+    }
+  ]
+}
